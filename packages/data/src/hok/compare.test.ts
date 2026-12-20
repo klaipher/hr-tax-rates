@@ -4,40 +4,41 @@ import { assertMatchesHok, checkAgainstHok } from './compare.ts'
 import type { ValueDivergence } from './divergences.ts'
 
 const PREGLED = 'PREGLED MOGUĆNOSTI '
-// Місячні doprinosi паушального обрту. HOK зберігає це як 290.97800000000001.
-const CELL = { scenario: 'in-force-2026', sheet: PREGLED, cell: 'C5' } as const
+// Місячні doprinosi паушального обрту (osnovica 0,4: 2180 × 0,4 × 36,5 % = 318,28).
+// HOK зберігає це як 318.27999999999997.
+const CELL = { scenario: 'announced-2027', sheet: PREGLED, cell: 'C5' } as const
 
 const registered = (over: Partial<ValueDivergence> = {}): ValueDivergence => ({
   kind: 'value',
   id: 'test-only',
-  scenarios: ['in-force-2026'],
+  scenarios: ['announced-2027'],
   sheet: PREGLED,
   cell: 'C5',
-  hokValue: '290.98',
+  hokValue: '318.28',
   ourValue: '300.00',
   reason: 'запис лише для тесту',
-  reference: { ...ZAKON_O_DOPRINOSIMA, article: 'čl. 7', checkedOn: '2026-08-04' },
+  reference: { ...ZAKON_O_DOPRINOSIMA, article: 'čl. 7', checkedOn: '2026-12-20' },
   ...over,
 })
 
 describe('checkAgainstHok', () => {
   it('визнає збіг, коли числа сходяться до цента', () => {
-    expect(checkAgainstHok({ ...CELL, actual: '290.98' })).toEqual({
+    expect(checkAgainstHok({ ...CELL, actual: '318.28' })).toEqual({
       status: 'match',
-      hok: '290.98',
-      actual: '290.98',
+      hok: '318.28',
+      actual: '318.28',
     })
   })
 
   it('не вважає дрейф float у джерелі розбіжністю', () => {
-    // 290.97800000000001 і 290.978 — те саме число з точністю до цента.
-    expect(checkAgainstHok({ ...CELL, actual: '290.9780' }).status).toBe('match')
+    // 318.27999999999997 і 318.28 — те саме число з точністю до цента.
+    expect(checkAgainstHok({ ...CELL, actual: '318.2800' }).status).toBe('match')
   })
 
   it('позначає незареєстровану розбіжність', () => {
     expect(checkAgainstHok({ ...CELL, actual: '300.00' })).toEqual({
       status: 'unregistered-divergence',
-      hok: '290.98',
+      hok: '318.28',
       actual: '300.00',
     })
   })
@@ -58,14 +59,14 @@ describe('checkAgainstHok', () => {
 
   it('відмовляється порівнювати нечислову комірку', () => {
     expect(() =>
-      checkAgainstHok({ scenario: 'in-force-2026', sheet: PREGLED, cell: 'A5', actual: '1.00' }),
+      checkAgainstHok({ scenario: 'announced-2027', sheet: PREGLED, cell: 'A5', actual: '1.00' }),
     ).toThrow(/не число/)
   })
 })
 
 describe('assertMatchesHok', () => {
   it('мовчить на збігу', () => {
-    expect(assertMatchesHok({ ...CELL, actual: '290.98' }).status).toBe('match')
+    expect(assertMatchesHok({ ...CELL, actual: '318.28' }).status).toBe('match')
   })
 
   it('мовчить на зареєстрованій розбіжності', () => {

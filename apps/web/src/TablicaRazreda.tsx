@@ -1,4 +1,4 @@
-import type { PodlogaZa } from '@hr-tax/engine'
+import type { Podloga } from '@hr-tax/engine'
 import { eur, tablicaRazreda } from '@hr-tax/engine'
 import { useMemo } from 'react'
 import { Izvor } from './Izvor.tsx'
@@ -15,17 +15,17 @@ import { useI18n } from './i18n/context.tsx'
  */
 export const TablicaRazreda = ({
   godisnjiPrimitak,
-  podlogaZa,
+  podloga,
 }: {
   /** Число, а не `Money`, з тієї самої причини, що й в обриві: інакше
       пам'ять `useMemo` не спрацьовувала б жодного разу. */
   readonly godisnjiPrimitak: number
-  readonly podlogaZa: PodlogaZa
+  readonly podloga: Podloga
 }) => {
   const { t, format } = useI18n()
   const redci = useMemo(
-    () => tablicaRazreda(eur(godisnjiPrimitak), podlogaZa),
-    [godisnjiPrimitak, podlogaZa],
+    () => tablicaRazreda(eur(godisnjiPrimitak), podloga),
+    [godisnjiPrimitak, podloga],
   )
 
   const izvor = redci[0]?.izvor

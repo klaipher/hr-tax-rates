@@ -34,7 +34,7 @@ export const ProsjecnaPlaca = ({
           <span className="pojam">prosječna plaća</span>
           <span className="prijevod">{t.pretpostavke.placaPrijevod}</span>
         </label>
-        {/* Одиниця виміру просто в полі: «1993» без неї читається як рік, а не
+        {/* Одиниця виміру просто в полі: «2166» без неї читається як рік, а не
             як сума — тим більше що рік стоїть поруч у назві періоду. */}
         <span className="placa__redak">
           <input
@@ -55,8 +55,8 @@ export const ProsjecnaPlaca = ({
         <IzvorStatistike izvor={pretpostavka.source} />
       </p>
 
-      {/* Офіційні значення поруч: набирати 2180 руками, щоб звіритися з
-          калькулятором HOK, — робота, якої закон від людини не вимагає. */}
+      {/* Офіційні значення поруч: набирати офіційне число руками —
+          робота, якої закон від людини не вимагає. */}
       <p className="placa__preseti">
         {SLUZBENE_PROSJECNE_PLACE.map((preset) => {
           const iznos = preset.value.toNumber()

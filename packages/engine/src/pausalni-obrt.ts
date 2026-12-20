@@ -15,13 +15,14 @@ const razredZa = (razredi: readonly Razred[], godisnjiPrimitak: Money<'EUR'>): R
  * `doprinosi` паушального обрту.
  *
  * `osnovica` будується з `prosječna plaća`, яку публікує статистика, і
- * `koeficijent`, який задає закон, — по одному числу з кожного шару (ADR-0001).
- * Від розряду й від фактичного `primitak` вона не залежить узагалі: тому на
- * низькому `primitak` внески важать більше за сам податок.
+ * `koeficijent` розряду, який задає закон, — по одному числу з кожного шару
+ * (ADR-0001). Від фактичного `primitak` усередині розряду вона не залежить:
+ * до 40 000 € коефіцієнт той самий у всіх розрядах, тому на низькому
+ * `primitak` внески важать більше за сам податок.
  */
-const doprinosiZa = ({ ruleset, pretpostavke }: Podloga): Doprinosi =>
+const doprinosiZa = (razred: Razred, { ruleset, pretpostavke }: Podloga): Doprinosi =>
   doprinosiOdMjesecneOsnovice(
-    scale(eur(pretpostavke.prosjecnaPlaca.value), ruleset.pausalniObrt.koeficijent.value),
+    scale(eur(pretpostavke.prosjecnaPlaca.value), razred.koeficijent.value),
     ruleset,
   )
 
@@ -72,7 +73,7 @@ export const izracunajPausalniObrt = (godisnjiPrimitak: Money<'EUR'>, podloga: P
   }
 
   const porez = porezZa(razred, pravila)
-  const doprinosi = doprinosiZa(podloga)
+  const doprinosi = doprinosiZa(razred, podloga)
   const obvezniPlacanja = add(porez.godisnjiIznos, doprinosi.ukupnoGodisnje)
 
   return {

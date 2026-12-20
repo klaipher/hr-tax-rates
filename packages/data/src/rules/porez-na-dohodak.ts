@@ -157,8 +157,8 @@ export interface ObrtNaDohodakPravila {
   readonly doprinosi: DoprinosiObrtaNaDohodakPravila
 }
 
-/** Чинні правила режиму на 2026 рік. */
-export const obrtNaDohodak2026: ObrtNaDohodakPravila = {
+/** Чинні правила режиму на 2027 рік. */
+export const obrtNaDohodak2027: ObrtNaDohodakPravila = {
   porez: {
     osobniOdbitak: {
       // Спільна величина: plaća й `obrt na dobit` беруть її з того самого

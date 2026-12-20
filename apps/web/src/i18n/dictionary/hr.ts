@@ -114,7 +114,7 @@ export const hr: Dictionary = {
     placaVlasnikaPrijevod: 'prazno — uzima se zakonska najniža osnovica',
     neoporeziviPrimici: 'Neoporezivi primici, € godišnje',
     neoporeziviPrimiciPrijevod:
-      'prazno — nije dogovoreno. Granice za 2026.: nagrada za radne rezultate 1.200, prigodne ' +
+      'prazno — nije dogovoreno. Važeće granice: nagrada za radne rezultate 1.200, prigodne ' +
       'nagrade 700, prehrana 1.200 paušalno ili 1.800 uz dokumentaciju, usluge odmora 400, ' +
       'dopunsko zdravstveno 500, rad od kuće 70 mjesečno, dar djetetu 140, prijevoz prema izdacima',
     prvoZaposlenje: 'Prvo zaposlenje na neodređeno vrijeme',
@@ -131,8 +131,6 @@ export const hr: Dictionary = {
     pocetak: 'Mjesec otvaranja obrta',
     pocetakPrijevod: 'u godini otvaranja granice razreda razmjerno se umanjuju',
     punaGodina: 'puna godina',
-    noviObrt: 'Obrt je otvoren prije manje od dvije godine',
-    noviObrtPrijevod: 'prve dvije godine komorski doprinos se ne obračunava',
     rucneStope: 'Ručno upiši stope poreza na dohodak',
     rucneStopePrijevod:
       'za slučaj da je imenik zastario ili je jedinica promijenila svoju odluku tijekom godine',
@@ -217,9 +215,6 @@ export const hr: Dictionary = {
     nedostupno: 'nedostupno',
 
     davanjaRazlozi: {
-      'novootvoreni-obrt': (godina: string) =>
-        `Novootvoreni obrt oslobođen je prve ${godina} godine. Oslobođenje daje samo prvi upis ` +
-        'u Obrtni registar — ponovno otvoreni obrt plaća od prvog dana.',
       'djelatnost-izvan-popisa': (nkd: string) =>
         `NKD ${nkd} nije u popisu djelatnosti po kojima to davanje nastaje.`,
       'izvan-podrucja-turisticke-zajednice':
@@ -254,9 +249,6 @@ export const hr: Dictionary = {
       'ogranicenje-nkd': (nkd: string, ogranicenje: string) =>
         `Zakon NKD ${nkd} ne uzima u cijelosti, nego samo u dijelu: „${ogranicenje}”. Iznos je ` +
         'obračunat uz pretpostavku da djelatnost obrta u taj dio spada.',
-      'stopa-je-gornja-granica': (stopa: string) =>
-        `${stopa} % zakonska je gornja granica, a ne donesena stopa: iznos treba čitati kao ` +
-        'najviši mogući, dok HOK ne donese novu Odluku u tim granicama.',
       'stopu-utvrduje-jedinica':
         'Iznos po m² propisuje odluka grada, općine ili Grada Zagreba — zakon zadaje samo ' +
         'raspon, pa iznos ovisi o konkretnom mjestu.',
@@ -330,9 +322,9 @@ export const hr: Dictionary = {
       `Do granice ${granica} ostalo je ${doGranice} godišnjeg primitka.`,
     skok: (ukupno: string, porez: string, doprinosi: string) =>
       `Jedan euro preko nje stoji ${ukupno} godišnje: ${porez} poreza i ${doprinosi} doprinosa.`,
-    retroaktivno: (mjeseci: string) =>
-      `Doprinosi se preračunavaju za ${mjeseci} mjeseci unatrag. Koeficijent ovisi o razredu, ` +
-      'pa prelazak granice u prosincu prepisuje cijelu godinu, a ne prosinac.',
+    odSljedeceGodine:
+      'Doprinosi rastu od sljedeće godine, a ne ove: koeficijent se uzima iz PO-SD-a za godinu ' +
+      'u kojoj je granica prijeđena. Već plaćeni mjeseci ne preračunavaju se.',
     krajRezima: 'Iza te granice paušalnog režima nema uopće — dalje slijede poslovne knjige.',
   },
 
@@ -393,11 +385,11 @@ export const hr: Dictionary = {
     naslov: 'Pretpostavke',
     godina: (godina: string) => `Pravila su na snazi za ${godina}. godinu.`,
     objasnjenje:
-      'Doprinosi se računaju iz te veličine: osnovica = prosječna plaća × koeficijent, a onda ' +
-      '36,5 % od nje. Zakon je ne propisuje, nego se na nju samo poziva, pa stoji u sloju ' +
-      'odvojenom od pravila — prekidač scenarija je ne dira. Upravo zbog nje dva službena ' +
-      'izračuna za 2027. daju različite iznose doprinosa uz iste stope: obrazloženje ' +
-      'prijedloga zakona računa od važećih 1 993 €, kalkulator HOK-a od prognoziranih 2 180 €.',
+      'Doprinosi se računaju iz te veličine: osnovica = prosječna plaća × koeficijent razreda, ' +
+      'a onda 36,5 % od nje. Zakon je ne propisuje, nego se na nju samo poziva: to je prosječna ' +
+      'bruto plaća za siječanj–kolovoz prethodne godine koju objavljuje statistika. Zato stoji ' +
+      'u sloju odvojenom od pravila i može se promijeniti — primjerice, za procjenu sljedeće ' +
+      'godine po istim pravilima.',
     placaPrijevod: 'prosječna mjesečna bruto plaća iz koje zakon izvodi osnovicu',
     mjesecno: '€ mjesečno',
     objavljena: 'objavljeno',
@@ -492,26 +484,6 @@ export const hr: Dictionary = {
     razlika: (godina: string) =>
       `Razlika po godišnjem izvješću dospijeva tek ${godina}. U stabilnom stanju je nula — ` +
       'iznos se pojavljuje kad stvarni rezultat odstupi od predujmova.',
-  },
-  scenarij: {
-    detaljiNaslov: 'Što točno mijenja paket',
-    naslov: 'Skup pravila',
-    'na-snazi': 'zakon na snazi',
-    najava: 'najavljene izmjene',
-    prognoza:
-      'Najavljene izmjene još nisu donesene. Prosječna plaća za 2027. fizički ne postoji — ' +
-      'objavljuje se za siječanj–kolovoz 2026. — pa su iznosi doprinosa ovdje prognoza.',
-    samoPausal:
-      'Paket dira jednu karticu od šest — paušalni obrt, i u njemu samo dva gornja razreda, ' +
-      'od 40.000 €. Ostali se režimi ne mijenjaju uopće. Jedina iznimka je zakonska gornja ' +
-      'granica komorskog doprinosa: ona je niža za svaki obrt na bilo kojem primitku.',
-    delta: (iznos: string) =>
-      `paušalni obrt: ${iznos} godišnje u odnosu na važeći zakon. Ostalih pet kartica miruje. ` +
-      'Promjena komorskog doprinosa nije uključena — jednaka je na cijelom rasponu i vidi se ' +
-      'zasebnim retkom na kartici.',
-    bezRazlike:
-      'Nijedna se kartica ne mijenja: na ovom primitku paket ne dira ništa — niži je od ' +
-      '40.000 €. Redak komorskog doprinosa na kartici obrta ionako je drukčiji.',
   },
   izvor: {
     provjereno: (datum: string) => `provjereno ${datum}`,

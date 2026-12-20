@@ -2,8 +2,8 @@ import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
 import type { LegalReference } from '../legal.ts'
 import type { Sourced } from '../sourced.ts'
-import { ruleset2026 } from './hr-2026.ts'
-import { PDV_IZVAN_OPSEGA, pdvPravila2026 } from './pdv.ts'
+import { ruleset2027 } from './hr-2027.ts'
+import { PDV_IZVAN_OPSEGA, pdvPravila2027 } from './pdv.ts'
 
 const {
   opcaStopa,
@@ -15,7 +15,7 @@ const {
   pravoNaOdbitak,
   obvezaPdvIdentifikacijskogBroja,
   izborRedovnogPostupka,
-} = pdvPravila2026
+} = pdvPravila2027
 
 /** Кожна норма модуля разом зі статтею, яку вона зобов'язана називати. */
 const norme: readonly (readonly [string, LegalReference, string])[] = [
@@ -44,7 +44,7 @@ describe('правила PDV 2026', () => {
       // Паушал закінчується рівно там, де починається обов’язковий PDV, і
       // число живе в законі про PDV, а не про porez na dohodak. Два записи
       // того самого порогу мусять розходитися голосно, а не тихо.
-      const pragPausala = ruleset2026.pausalniObrt.pragPrimitka
+      const pragPausala = ruleset2027.pausalniObrt.pragPrimitka
 
       expect(pragUpisa.value.toFixed(2)).toBe(pragPausala.value.toFixed(2))
       expect(pragUpisa.source.article).toBe(pragPausala.source.article)
@@ -106,7 +106,7 @@ describe('правила PDV 2026', () => {
       // Рушій оголошує свій контракт у `engine/src/pdv.ts` і не знає жодного
       // числа з закону. Поки `rules/pdv.ts` не виведений через index пакета,
       // структурну збіжність доводить тест рушія; цей стереже склад набору.
-      expect(Object.keys(pdvPravila2026).sort()).toEqual([
+      expect(Object.keys(pdvPravila2027).sort()).toEqual([
         'bezPravaNaOdbitak',
         'izborRedovnogPostupka',
         'mjestoUslugePoreznomObvezniku',

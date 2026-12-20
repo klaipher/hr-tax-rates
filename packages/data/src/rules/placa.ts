@@ -19,7 +19,7 @@ import { PRAVILNIK_O_POREZU_NA_DOHODAK } from './akti.ts'
 import type { OsobniOdbitakPravila } from './porez-na-dohodak.ts'
 import { MJESECNI_PRAG_VISE_STOPE, OSNOVNI_OSOBNI_ODBITAK } from './zajednicke-velicine.ts'
 
-const CHECKED_ON = '2026-08-05' as const
+const CHECKED_ON = '2026-12-20' as const
 
 /**
  * Дата, коли статтю перевірено безпосередньо на тексті акта, а не на
@@ -30,7 +30,7 @@ const CHECKED_ON = '2026-08-05' as const
  * перечитувалися, і підписати їх свіжою датою означало б засвідчити перевірку,
  * якої не було.
  */
-const CHECKED_ON_REVIZIJE = '2026-08-14' as const
+const CHECKED_ON_REVIZIJE = '2026-12-20' as const
 
 /** `čl. 21.a` ZoD — уведена NN 114/23 знижка бази для MO I. stup. */
 const UMANJENJE_OSNOVICE = {
@@ -74,25 +74,9 @@ const DEFINICIJA_PRVOG_ZAPOSLENJA = {
  */
 const UREDBA_O_MINIMALNOJ_PLACI = {
   jurisdiction: 'HR',
-  act: 'Uredba o visini minimalne plaće za 2026. godinu',
-  gazette: 'NN 132/25',
-  url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/2025_10_132_1931.html',
-  status: 'in-force',
-} as const satisfies ActReference
-
-/**
- * `Naredba o iznosima osnovica za obračun doprinosa` — підзаконний акт, що
- * друкує всі бази внесків на рік.
- *
- * Числа в ній — добутки `prosječna plaća` на коефіцієнти закону, і саме
- * коефіцієнти зберігаються тут, а не готові суми: інакше шар правил ніс би в
- * собі статистику, яку закон не встановлює (ADR-0001).
- */
-const NAREDBA_O_OSNOVICAMA = {
-  jurisdiction: 'HR',
-  act: 'Naredba o iznosima osnovica za obračun doprinosa za obvezna osiguranja za 2026. godinu',
-  gazette: 'NN 150/25',
-  url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/2025_12_150_2237.html',
+  act: 'Uredba o visini minimalne plaće za 2027. godinu',
+  gazette: 'NN 124/26',
+  url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_10_124_1481.html',
   status: 'in-force',
 } as const satisfies ActReference
 
@@ -105,7 +89,7 @@ const NAREDBA_O_OSNOVICAMA = {
 const ZAKON_O_STRANCIMA = {
   jurisdiction: 'HR',
   act: 'Zakon o strancima',
-  gazette: 'NN 133/20, 114/22, 151/22, 152/24, 27/25',
+  gazette: 'NN 133/20, 114/22, 151/22, 40/25, 55/26',
   url: 'https://www.zakon.hr/z/142/zakon-o-strancima',
   status: 'in-force',
 } as const satisfies ActReference
@@ -329,7 +313,7 @@ export interface PlacaPravila {
 export interface ClanUpravePravila {
   /**
    * `koeficijent` місячної `osnovica` члена правління **без** трудового
-   * договору: `prosječna plaća × 1,0`. Наредба друкує 1 993,00 €.
+   * договору: `prosječna plaća × 1,0`. На 2027 рік це 2 166,00 €.
    */
   readonly koeficijentOsnovice: Sourced<Decimal>
   /**
@@ -359,8 +343,8 @@ export interface PlavaKartaPravila {
   readonly koeficijent: Sourced<Decimal>
 }
 
-/** Чинні правила plaća на 2026 рік. */
-export const placa2026: PlacaPravila = {
+/** Чинні правила plaća на 2027 рік. */
+export const placa2027: PlacaPravila = {
   osobniOdbitak: {
     osnovni: OSNOVNI_OSOBNI_ODBITAK,
     koeficijentUzdrzavanogClana: sourced(new Decimal('0.5'), {
@@ -394,14 +378,17 @@ export const placa2026: PlacaPravila = {
     }),
   },
   mjesecniPragViseStope: MJESECNI_PRAG_VISE_STOPE,
-  minimalnaPlaca: sourced(new Decimal('1050'), {
+  minimalnaPlaca: sourced(new Decimal('1130'), {
     ...UREDBA_O_MINIMALNOJ_PLACI,
     article: 'čl. 1.',
     checkedOn: CHECKED_ON,
   }),
+  // Коефіцієнт цитується прямо із закону, а не з `Naredba o iznosima osnovica`:
+  // Naredba на 2027 рік виходить лише в перші дні січня (čl. 10. st. 2. NN
+  // 142/26), а вона однаково лише множить цей коефіцієнт на prosječna plaća.
   koeficijentNajnizeOsnovice: sourced(new Decimal('0.38'), {
-    ...NAREDBA_O_OSNOVICAMA,
-    article: 'čl. 3. (prema čl. 200. st. 3. Zakona o doprinosima)',
+    ...ZAKON_O_DOPRINOSIMA,
+    article: 'čl. 200. st. 3.',
     checkedOn: CHECKED_ON,
   }),
   olaksicaZaMlade: {
@@ -414,11 +401,11 @@ export const placa2026: PlacaPravila = {
     ),
     izvorPovrata: {
       ...ZAKON_O_POREZU_NA_DOHODAK,
-      // `st. 10.` — саме той пункт, який відповідає на «коли гроші»: з
+      // `st. 11.` — саме той пункт, який відповідає на «коли гроші»: з
       // визначеного річного податку віднімають сплачені `predujam`, і різниця
       // або доплачується, або повертається. Пункт `st. 3.`, який стояв тут
       // раніше, — про зовсім інше зменшення, для поверненця з-за кордону.
-      article: 'čl. 46. st. 10.',
+      article: 'čl. 46. st. 11.',
       checkedOn: CHECKED_ON_REVIZIJE,
     },
   },
@@ -445,12 +432,12 @@ export const placa2026: PlacaPravila = {
     }),
     izvorRedoslijeda: {
       ...ZAKON_O_POREZU_NA_DOHODAK,
-      article: 'čl. 46. st. 7.',
+      article: 'čl. 46. st. 8.',
       checkedOn: CHECKED_ON_REVIZIJE,
     },
     izvorIskljucenja: {
       ...ZAKON_O_POREZU_NA_DOHODAK,
-      article: 'čl. 46. st. 9.',
+      article: 'čl. 46. st. 10.',
       checkedOn: CHECKED_ON_REVIZIJE,
     },
   },
@@ -523,25 +510,25 @@ export const placa2026: PlacaPravila = {
   },
 }
 
-/** Чинні правила члена правління на 2026 рік. */
-export const clanUprave2026: ClanUpravePravila = {
+/** Чинні правила члена правління на 2027 рік. */
+export const clanUprave2027: ClanUpravePravila = {
   koeficijentOsnovice: sourced(new Decimal('1.0'), {
-    ...NAREDBA_O_OSNOVICAMA,
-    article: 'čl. 6. r. br. 6. (prema čl. 92. Zakona o doprinosima)',
+    ...ZAKON_O_DOPRINOSIMA,
+    article: 'čl. 92.',
     checkedOn: CHECKED_ON,
   }),
   koeficijentNajnizeOsnovicePlace: sourced(new Decimal('0.65'), {
-    ...NAREDBA_O_OSNOVICAMA,
-    article: 'čl. 19. (prema čl. 21. st. 2. Zakona o doprinosima)',
+    ...ZAKON_O_DOPRINOSIMA,
+    article: 'čl. 21. st. 2.',
     checkedOn: CHECKED_ON,
   }),
 }
 
-/** Чинний поріг `EU plava karta` на 2026 рік. */
-export const plavaKarta2026: PlavaKartaPravila = {
+/** Чинний поріг `EU plava karta` на 2027 рік. */
+export const plavaKarta2027: PlavaKartaPravila = {
   koeficijent: sourced(new Decimal('1.5'), {
     ...ZAKON_O_STRANCIMA,
-    article: 'čl. 128.',
+    article: 'čl. 126. st. 7. t. 4.',
     checkedOn: CHECKED_ON,
   }),
 }

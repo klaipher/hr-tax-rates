@@ -1,5 +1,5 @@
 /** Сценарій правил, який відтворює конкретний файл HOK. */
-export type HokScenario = 'in-force-2026' | 'announced-2027'
+export type HokScenario = 'announced-2027'
 
 /**
  * Комірка книги. Значення й формула — сирі рядки з XML: у файлах HOK

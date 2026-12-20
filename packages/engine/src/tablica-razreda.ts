@@ -11,9 +11,8 @@
  */
 import type { LegalReference } from '@hr-tax/data'
 import { eur, type Money } from './money.ts'
-import type { PodlogaZa } from './obriv.ts'
 import { izracunajPausalniObrt } from './pausalni-obrt.ts'
-import { jediniPorez } from './types.ts'
+import { jediniPorez, type Podloga } from './types.ts'
 
 /** Один щабель драбини — розряд разом із тим, чого він коштує за рік. */
 export interface RedakRazreda {
@@ -29,8 +28,8 @@ export interface RedakRazreda {
   /** Річний `paušalni porez` цього розряду. */
   readonly porez: Money<'EUR'>
   /**
-   * Річні `doprinosi` цього розряду. За чинним законом однакові в усіх
-   * розрядах, у запланованих змінах — ні: там `koeficijent` різний.
+   * Річні `doprinosi` цього розряду. До 40 000 € однакові в усіх розрядах,
+   * вище — ні: там `koeficijent` різний.
    */
   readonly doprinosi: Money<'EUR'>
   /** Податок і внески разом — річна повинність щабля. */
@@ -42,11 +41,7 @@ export interface RedakRazreda {
 }
 
 /**
- * Драбина розрядів для набору правил, узятого під кожен щабель окремо.
- *
- * `podlogaZa` — функція, а не готова підкладка: законопроєкт в'яже
- * `koeficijent` до розряду, тож правила шостого щабля не ті самі, що
- * першого, і питати їх треба на самому щаблі.
+ * Драбина розрядів: кожен щабель рахується на власній верхній межі.
  *
  * Розряд, якого набір правил порахувати не може (таблиця, що переростає
  * власний поріг), у драбину не потрапляє — вигадувати для нього числа гірше,
@@ -54,9 +49,8 @@ export interface RedakRazreda {
  */
 export const tablicaRazreda = (
   godisnjiPrimitak: Money<'EUR'>,
-  podlogaZa: PodlogaZa,
+  podloga: Podloga,
 ): readonly RedakRazreda[] => {
-  const podloga = podlogaZa(godisnjiPrimitak)
   const { razredi } = podloga.ruleset.pausalniObrt
   const ishodTrenutnog = izracunajPausalniObrt(godisnjiPrimitak, podloga)
   const trenutni =
@@ -64,7 +58,7 @@ export const tablicaRazreda = (
 
   return razredi.value.flatMap((razred): readonly RedakRazreda[] => {
     const gornjaGranica = eur(razred.gornjaGranica)
-    const ishod = izracunajPausalniObrt(gornjaGranica, podlogaZa(gornjaGranica))
+    const ishod = izracunajPausalniObrt(gornjaGranica, podloga)
     if (ishod.status !== 'izracunato' || ishod.izracun.razred === undefined) return []
 
     const porez = jediniPorez(ishod.izracun)

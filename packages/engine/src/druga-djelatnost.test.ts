@@ -1,10 +1,10 @@
 import {
-  drugaDjelatnost2026,
+  drugaDjelatnost2027,
   KOMORSKI_DOPRINOS_U_SNAZI,
-  placa2026,
-  plavaKarta2026,
-  pretpostavke2026,
-  ruleset2026,
+  placa2027,
+  plavaKarta2027,
+  pretpostavke2027,
+  ruleset2027,
 } from '@hr-tax/data'
 import { describe, expect, it } from 'vitest'
 import {
@@ -24,11 +24,11 @@ import { BEZ_UZDRZAVANIH } from './obrt-na-dohodak.ts'
  */
 
 const podloga: PodlogaDrugeDjelatnosti = {
-  ruleset: ruleset2026,
-  pretpostavke: pretpostavke2026,
-  placa: placa2026,
-  drugaDjelatnost: drugaDjelatnost2026,
-  plavaKarta: plavaKarta2026,
+  ruleset: ruleset2027,
+  pretpostavke: pretpostavke2027,
+  placa: placa2027,
+  drugaDjelatnost: drugaDjelatnost2027,
+  plavaKarta: plavaKarta2027,
   komorskiDoprinos: KOMORSKI_DOPRINOS_U_SNAZI,
 }
 
@@ -41,7 +41,6 @@ const ulaz = (nadopuna: Partial<UlazDrugeDjelatnosti> = {}): UlazDrugeDjelatnost
   stope: STOPE_ZAGREB,
   uzdrzavani: BEZ_UZDRZAVANIH,
   dob: undefined,
-  noviObrt: false,
   ...nadopuna,
 })
 
@@ -99,8 +98,34 @@ describe('izracunajDrugaDjelatnost', () => {
       expect(zbrojStopa.toFixed(3)).toBe('0.175')
     })
 
-    it('стелі базі немає: `čl. 186. st. 5.` не називає паушальної бази', () => {
-      expect(izracunati().obrt.doprinosi.gornjaGranica).toBeUndefined()
+    it('стеля 2 166 × 0,65 × 12 = 16 894,80 € визначена завжди, навіть коли не діє', () => {
+      // `čl. 186. st. 5.` (NN 142/26) поширює стелю й на паушальну базу.
+      // Розряд 4: `paušalni dohodak` 4 590 € — далеко під стелею.
+      const { gornjaGranica, godisnjaOsnovica } = izracunati().obrt.doprinosi
+
+      expect(toCentString(gornjaGranica.iznos)).toBe('16894.80')
+      expect(gornjaGranica.primijenjena).toBe(false)
+      expect(toCentString(godisnjaOsnovica)).toBe('4590.00')
+    })
+
+    it('розряд 6 (15 000 €) ще під стелею — база лишається паушальним доходом', () => {
+      const { gornjaGranica, godisnjaOsnovica } = izracunati({
+        godisnjiPrimitakObrta: eur(45_000),
+      }).obrt.doprinosi
+
+      expect(gornjaGranica.primijenjena).toBe(false)
+      expect(toCentString(godisnjaOsnovica)).toBe('15000.00')
+    })
+
+    it('розряд 7 (27 000 €) упирається в стелю — база зрізається до 16 894,80 €', () => {
+      const { obrt } = izracunati({ godisnjiPrimitakObrta: eur(55_000) })
+      const { gornjaGranica, godisnjaOsnovica, ukupnoGodisnje } = obrt.doprinosi
+
+      expect(gornjaGranica.primijenjena).toBe(true)
+      expect(toCentString(godisnjaOsnovica)).toBe('16894.80')
+      // 16 894,80 × 17,5 % = 2 956,59. Податок при цьому лишається з повних 27 000 €.
+      expect(toCentString(ukupnoGodisnje)).toBe('2956.59')
+      expect(toCentString(obrt.porez.poreznaOsnovica)).toBe('27000.00')
     })
 
     it('`ZO` нараховується вдруге — при тому, що роботодавець уже платить свій', () => {
@@ -112,27 +137,22 @@ describe('izracunajDrugaDjelatnost', () => {
   })
 
   describe('`komorski doprinos`', () => {
-    it('нарахований обрту старшому за два роки — 136,80 € на рік', () => {
-      const { komorskiDoprinos } = izracunati({ noviObrt: false }).obrt
+    it('нараховується кожному обрту — 1,5 % × 600 € = 9,00 € на місяць, 108,00 € на рік', () => {
+      const { komorskiDoprinos } = izracunati().obrt
 
       expect(komorskiDoprinos.status).toBe('obračunato')
       if (komorskiDoprinos.status !== 'obračunato') return
-      expect(toCentString(komorskiDoprinos.godisnjiIznos)).toBe('136.80')
+      expect(toCentString(komorskiDoprinos.godisnjiIznos)).toBe('108.00')
     })
 
-    it('новий обрт звільнений — і це названа причина, а не нуль', () => {
-      const { komorskiDoprinos } = izracunati({ noviObrt: true }).obrt
+    it('не залежить від `primitak`: той самий внесок і на першому, і на сьомому розряді', () => {
+      const iznos = (primitak: number) => {
+        const { komorskiDoprinos } = izracunati({ godisnjiPrimitakObrta: eur(primitak) }).obrt
+        if (komorskiDoprinos.status !== 'obračunato') throw new Error(komorskiDoprinos.status)
+        return toCentString(komorskiDoprinos.godisnjiIznos)
+      }
 
-      expect(komorskiDoprinos.status).toBe('ne-primjenjuje-se')
-      if (komorskiDoprinos.status !== 'ne-primjenjuje-se') return
-      expect(komorskiDoprinos.razlog.kod).toBe('novootvoreni-obrt')
-    })
-
-    it('різниця між новим і старим обртом — рівно 136,80 €', () => {
-      const novi = izracunati({ noviObrt: true }).obrt
-      const stari = izracunati({ noviObrt: false }).obrt
-
-      expect(toCentString(subtract(stari.odbijeno, novi.odbijeno))).toBe('136.80')
+      expect([iznos(0), iznos(55_000)]).toEqual(['108.00', '108.00'])
     })
   })
 
@@ -265,7 +285,6 @@ describe('обрт, який коштує більше, ніж приносит�
         stope: { niza: 2300, visa: 3300 },
         uzdrzavani: BEZ_UZDRZAVANIH,
         dob: undefined,
-        noviObrt: false,
       },
       podloga,
     )
@@ -427,14 +446,21 @@ describe('економія від паралельності', () => {
     )
   })
 
-  it('число «без найму» не залежить від заробленого — воно фіксоване', () => {
-    // Саме тому воно й дорівнює 3 491,74 € на будь-якому `primitak`: база
-    // звичайного паушалу стоїть на `prosječna plaća`, а не на доході.
-    for (const primitak of [0, 12_000, 20_000, 60_000]) {
+  it('число «без найму» фіксоване в межах до 40 000 € — koeficijent 0,4', () => {
+    // База звичайного паушалу стоїть на `prosječna plaća`, а не на доході:
+    // 0,4 × 2 166 = 866,40; × 12 = 10 396,80; × 36,5 % = 3 794,832.
+    for (const primitak of [0, 12_000, 20_000, 40_000]) {
       expect(toCentString(zaPrimitak(primitak).ustedaOdRadnogOdnosa.bezRadnogOdnosa)).toBe(
-        '3491.74',
+        '3794.83',
       )
     }
+  })
+
+  it('понад 40 000 € число «без найму» стрибає разом із koeficijent', () => {
+    // 0,45 × 2 166 × 12 = 11 696,40 × 36,5 % = 4 269,186;
+    // 0,5 × 2 166 × 12 = 12 996,00 × 36,5 % = 4 743,54.
+    expect(toCentString(zaPrimitak(45_000).ustedaOdRadnogOdnosa.bezRadnogOdnosa)).toBe('4269.19')
+    expect(toCentString(zaPrimitak(60_000).ustedaOdRadnogOdnosa.bezRadnogOdnosa)).toBe('4743.54')
   })
 
   it('виграш тим більший, чим менший `primitak`', () => {

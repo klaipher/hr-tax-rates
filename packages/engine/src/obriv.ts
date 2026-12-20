@@ -1,5 +1,4 @@
 import type { LegalReference } from '@hr-tax/data'
-import { MJESECI_U_GODINI } from './doprinosi.ts'
 import { add, eur, isGreaterThan, type Money, subtract } from './money.ts'
 import { izracunajPausalniObrt } from './pausalni-obrt.ts'
 import type { Izracun, Podloga, RazlogNedostupnosti } from './types.ts'
@@ -14,40 +13,28 @@ import type { Izracun, Podloga, RazlogNedostupnosti } from './types.ts'
 /** Найменший крок, яким закон розводить розряди: межі задані до цента. */
 const CENT = eur('0.01')
 
-/**
- * Підкладка розрахунку, взята під конкретний `primitak`.
- *
- * Чинний закон знає один `koeficijent` на всі розряди, тож для нього це стала
- * функція. Законопроєкт прив'язує `koeficijent` до розряду, і тоді набір
- * правил не можна зафіксувати, поки `primitak` невідомий. Обрив мусить уміти
- * питати правила по обидва боки межі, тому й бере функцію, а не готову
- * підкладку.
- */
-export type PodlogaZa = (godisnjiPrimitak: Money<'EUR'>) => Podloga
-
 /** Наскільки зросте річна повинність, якщо перетнути межу розряду. */
 export interface Skok {
   /** Приріст річного `paušalni porez`. */
   readonly porez: Money<'EUR'>
   /**
-   * Приріст річних `doprinosi`. Це вже сума за всі дванадцять місяців: річна
-   * `osnovica` одна на весь рік, тож інакшої «частини року» тут не буває.
+   * Приріст річних `doprinosi` у стійкому стані — коли `primitak` за межею
+   * тримається з року в рік.
+   *
+   * До 40 000 € `koeficijent` однаковий у всіх розрядах, тому перетин межі у
+   * внесках не коштує нічого. Над 40 000 € закон робить його різним, але бере
+   * не з поточного року, а з PO-SD за **попередній** (`čl. 70. st. 1.`
+   * Zakona o doprinosima): перетин межі цього року піднімає внески лише з
+   * наступного, а вже сплачені місяці не перераховує.
    */
   readonly doprinosi: Money<'EUR'>
-  /** Податок і внески разом — те, чого коштує один євро понад межу. */
-  readonly ukupno: Money<'EUR'>
   /**
-   * Скільки місяців `doprinosi` перераховуються назад: дванадцять, коли
-   * перетин межі змінює `koeficijent`, і нуль, коли не змінює.
-   *
-   * За чинним законом `koeficijent` однаковий у всіх розрядах, тому перетин
-   * межі у внесках не коштує нічого. Законопроєкт робить його різним за
-   * розрядами (čl. 5. проєкту, новий čl. 70. st. 1.), і тоді річна сума
-   * внесків міняється цілком — грудневий євро переписує весь рік, а не
-   * грудень. Самі дванадцять місяців за čl. 70. st. 2. проєкту припадають на
-   * наступний рік: `koeficijent` беруть із торішнього обліку `primitak`.
+   * Стаття, що прив'язує `koeficijent` наступного року до `primitak` цього.
+   * `undefined`, коли внески від перетину не змінюються.
    */
-  readonly retroaktivnihMjeseci: number
+  readonly doprinosiOdSljedeceGodine: LegalReference | undefined
+  /** Податок і внески разом — те, чого коштує один євро понад межу, рік у рік. */
+  readonly ukupno: Money<'EUR'>
 }
 
 /**
@@ -103,11 +90,8 @@ const obveza = ({ ukupanPorez, doprinosi }: Izracun): Money<'EUR'> =>
  * прийшли, — або набір правил не знає розрядів, і тоді межі, з якої можна
  * впасти, просто не існує.
  */
-export const obrivZa = (
-  godisnjiPrimitak: Money<'EUR'>,
-  podlogaZa: PodlogaZa,
-): Obriv | undefined => {
-  const ishod = izracunajPausalniObrt(godisnjiPrimitak, podlogaZa(godisnjiPrimitak))
+export const obrivZa = (godisnjiPrimitak: Money<'EUR'>, podloga: Podloga): Obriv | undefined => {
+  const ishod = izracunajPausalniObrt(godisnjiPrimitak, podloga)
   if (ishod.status !== 'izracunato') return undefined
 
   const razred = ishod.izracun.razred
@@ -117,7 +101,7 @@ export const obrivZa = (
   const doGranice = subtract(granica, godisnjiPrimitak)
 
   const zaGranicom = add(granica, CENT)
-  const ishodZaGranicom = izracunajPausalniObrt(zaGranicom, podlogaZa(zaGranicom))
+  const ishodZaGranicom = izracunajPausalniObrt(zaGranicom, podloga)
 
   if (ishodZaGranicom.status !== 'izracunato') {
     return {
@@ -138,6 +122,9 @@ export const obrivZa = (
   if (sljedeci === undefined) return undefined
 
   const doprinosi = subtract(poslije.doprinosi.ukupnoGodisnje, prije.doprinosi.ukupnoGodisnje)
+  const koeficijentSljedeceg = podloga.ruleset.pausalniObrt.razredi.value.find(
+    (r) => r.redniBroj === sljedeci.redniBroj,
+  )?.koeficijent.source
 
   return {
     vrsta: 'razred',
@@ -150,7 +137,7 @@ export const obrivZa = (
       porez: subtract(poslije.ukupanPorez, prije.ukupanPorez),
       doprinosi,
       ukupno: subtract(obveza(poslije), obveza(prije)),
-      retroaktivnihMjeseci: doprinosi.amount.isZero() ? 0 : MJESECI_U_GODINI,
+      doprinosiOdSljedeceGodine: doprinosi.amount.isZero() ? undefined : koeficijentSljedeceg,
     },
   }
 }

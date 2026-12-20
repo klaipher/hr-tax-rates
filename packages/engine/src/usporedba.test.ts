@@ -1,15 +1,14 @@
 import {
-  clanUprave2026,
-  drugaDjelatnost2026,
-  obrtNaDobit2026,
-  obrtNaDohodak2026,
+  clanUprave2027,
+  drugaDjelatnost2027,
+  obrtNaDobit2027,
+  obrtNaDohodak2027,
   PRAVILA_NEPUNE_GODINE,
-  placa2026,
-  plavaKarta2026,
-  pretpostavke2026,
-  pretpostavkeNajave2027,
-  ruleset2026,
-  rulesetNajave2027,
+  placa2027,
+  plavaKarta2027,
+  pretpostavke2027,
+  ruleset2027,
+  sProsjecnomPlacom,
 } from '@hr-tax/data'
 import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
@@ -33,9 +32,9 @@ const mjesecnaOsnovicaIliPad = (doprinosi: {
   return mjesecnaOsnovica
 }
 
-const podloga2026: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+const podloga2027: Podloga = { ruleset: ruleset2027, pretpostavke: pretpostavke2027 }
 
-const usporedi = (godisnjiPrimitak: string, podloga: Podloga = podloga2026): Usporedba =>
+const usporedi = (godisnjiPrimitak: string, podloga: Podloga = podloga2027): Usporedba =>
   usporediRezime({ godisnjiPrimitak: eur(godisnjiPrimitak) }, podloga)
 
 const rezim = (usporedba: Usporedba, id: RezimId): Rezim => {
@@ -45,7 +44,7 @@ const rezim = (usporedba: Usporedba, id: RezimId): Rezim => {
 }
 
 /** Розрахунок паушального обрту або виняток, якщо режим недоступний. */
-const pausal = (godisnjiPrimitak: string, podloga: Podloga = podloga2026): Izracun => {
+const pausal = (godisnjiPrimitak: string, podloga: Podloga = podloga2027): Izracun => {
   const { ishod } = rezim(usporedi(godisnjiPrimitak, podloga), 'pausalni-obrt')
   if (ishod.status !== 'izracunato') {
     throw new Error(`Паушал недоступний за primitak ${godisnjiPrimitak}: ${ishod.razlog}`)
@@ -56,7 +55,7 @@ const pausal = (godisnjiPrimitak: string, podloga: Podloga = podloga2026): Izrac
 const razlogNedostupnosti = (
   id: RezimId,
   godisnjiPrimitak = '20000',
-  podloga: Podloga = podloga2026,
+  podloga: Podloga = podloga2027,
 ): RazlogNedostupnosti => {
   const { ishod } = rezim(usporedi(godisnjiPrimitak, podloga), id)
   if (ishod.status !== 'nedostupno') throw new Error(`Режим ${id} несподівано розрахований`)
@@ -66,16 +65,16 @@ const razlogNedostupnosti = (
 /** Той самий набір правил, але з обрізаною таблицею розрядів. */
 const bezVrhaTablice: Podloga = {
   ruleset: {
-    ...ruleset2026,
+    ...ruleset2027,
     pausalniObrt: {
-      ...ruleset2026.pausalniObrt,
+      ...ruleset2027.pausalniObrt,
       razredi: {
-        ...ruleset2026.pausalniObrt.razredi,
-        value: ruleset2026.pausalniObrt.razredi.value.slice(0, -1),
+        ...ruleset2027.pausalniObrt.razredi,
+        value: ruleset2027.pausalniObrt.razredi.value.slice(0, -1),
       },
     },
   },
-  pretpostavke: pretpostavke2026,
+  pretpostavke: pretpostavke2027,
 }
 
 describe('usporediRezime', () => {
@@ -198,23 +197,25 @@ describe('usporediRezime', () => {
     })
 
     it('веде податок до статті закону', () => {
-      expect(jediniPorez(pausal('20000')).izvor.article).toBe('čl. 82. st. 6.')
+      expect(jediniPorez(pausal('20000')).izvor.article).toBe('čl. 82.a st. 4.')
     })
   })
 
   describe('paušalni obrt — doprinosi', () => {
     it('будує osnovica з prosječna plaća та koeficijent', () => {
-      // 1 993,00 € × 0,40.
-      expect(toCentString(mjesecnaOsnovicaIliPad(pausal('20000').doprinosi))).toBe('797.20')
+      // 2 166,00 € × 0,40.
+      expect(toCentString(mjesecnaOsnovicaIliPad(pausal('20000').doprinosi))).toBe('866.40')
     })
 
     it('розбиває внески на MO I. stup, MO II. stup і ZO', () => {
       const { moPrviStup, moDrugiStup, zo, ukupnoGodisnje } = pausal('20000').doprinosi
 
-      expect(toCentString(moPrviStup.godisnjiIznos)).toBe('1434.96')
-      expect(toCentString(moDrugiStup.godisnjiIznos)).toBe('478.32')
-      expect(toCentString(zo.godisnjiIznos)).toBe('1578.46')
-      expect(toCentString(ukupnoGodisnje)).toBe('3491.74')
+      // Річна база 866,40 × 12 = 10 396,80 €:
+      // MO I 15 % = 1 559,52; MO II 5 % = 519,84; ZO 16,5 % = 1 715,472.
+      expect(toCentString(moPrviStup.godisnjiIznos)).toBe('1559.52')
+      expect(toCentString(moDrugiStup.godisnjiIznos)).toBe('519.84')
+      expect(toCentString(zo.godisnjiIznos)).toBe('1715.47')
+      expect(toCentString(ukupnoGodisnje)).toBe('3794.83')
     })
 
     it('позначає II. stup як персональні відкладені кошти, а решту — ні', () => {
@@ -225,11 +226,21 @@ describe('usporediRezime', () => {
       expect(zo.osobnaStednja).toBe(false)
     })
 
-    it('не залежить від розряду: внески однакові й на дні, і на стелі паушалу', () => {
+    it('до 40 000 € не залежать від розряду: внески однакові й на дні, і на межі', () => {
       // Саме тому на низькому primitak внески важать більше за податок.
       expect(toCentString(pausal('0').doprinosi.ukupnoGodisnje)).toBe(
-        toCentString(pausal('60000').doprinosi.ukupnoGodisnje),
+        toCentString(pausal('40000').doprinosi.ukupnoGodisnje),
       )
+    })
+
+    it('понад 40 000 € koeficijent зростає з розрядом: 0,4 → 0,45 → 0,5', () => {
+      // ZoD čl. 70. st. 1. t. 1/2/3. Річні внески = 2 166 × koeficijent × 12 × 36,5 %:
+      //   0,40 → 3 794,832; 0,45 → 4 269,186; 0,50 → 4 743,54.
+      expect(
+        ['40000', '40000.01', '50000', '50000.01', '60000'].map((primitak) =>
+          toCentString(pausal(primitak).doprinosi.ukupnoGodisnje),
+        ),
+      ).toEqual(['3794.83', '4269.19', '4269.19', '4743.54', '4743.54'])
     })
 
     it('веде кожну складову до своєї статті закону', () => {
@@ -243,28 +254,29 @@ describe('usporediRezime', () => {
 
   describe('paušalni obrt — на руки та ефективна ставка', () => {
     it('лишає людині primitak без податку, внесків і внеску до палати', () => {
-      // 20 000,00 − 550,80 − 3 491,736 − 136,80.
-      expect(toCentString(pausal('20000').netoZaOsobu)).toBe('15820.66')
+      // 20 000,00 − 550,80 − 3 794,832 − 108,00 = 15 546,368.
+      expect(toCentString(pausal('20000').netoZaOsobu)).toBe('15546.37')
     })
 
     it('внесок до палати входить у «на руки» — на відміну від калькулятора HOK', () => {
       const izracun = pausal('20000')
 
-      expect(toCentString(izracun.ukupnaDavanja)).toBe('136.80')
-      expect(toCentString(add(izracun.netoZaOsobu, izracun.ukupnaDavanja))).toBe('15957.46')
+      // 1,5 % × 600 € × 12 = 108,00 €; до внеску: 20 000 − 550,80 − 3 794,832.
+      expect(toCentString(izracun.ukupnaDavanja)).toBe('108.00')
+      expect(toCentString(add(izracun.netoZaOsobu, izracun.ukupnaDavanja))).toBe('15654.37')
     })
 
     it('рахує ефективну ставку від усіх обов’язкових платежів', () => {
-      // (550,80 + 3 491,736) / 20 000.
-      expect(pausal('20000').efektivnaStopa?.toString()).toBe('0.2021268')
+      // (550,80 + 3 794,832) / 20 000 = 4 345,632 / 20 000.
+      expect(pausal('20000').efektivnaStopa?.toString()).toBe('0.2172816')
     })
 
     it('не має ефективної ставки за нульового primitak — ділити немає на що', () => {
       const { efektivnaStopa, netoZaOsobu } = pausal('0')
 
       expect(efektivnaStopa).toBeUndefined()
-      // 0 − 203,40 − 3 491,736 − 136,80.
-      expect(toCentString(netoZaOsobu)).toBe('-3831.94')
+      // 0 − 203,40 − 3 794,832 − 108,00 = −4 106,232.
+      expect(toCentString(netoZaOsobu)).toBe('-4106.23')
     })
 
     it('ефективна ставка падає з ростом primitak усередині розряду', () => {
@@ -280,10 +292,10 @@ describe('usporediRezime', () => {
       // Той самий розкол, що й у двох офіційних джерелах на 2027 (ADR-0001):
       // правила ті самі, prosječna plaća різна — і різняться лише doprinosi.
       const prognoza: Podloga = {
-        ruleset: ruleset2026,
+        ruleset: ruleset2027,
         pretpostavke: {
-          ...pretpostavke2026,
-          prosjecnaPlaca: { ...pretpostavke2026.prosjecnaPlaca, value: new Decimal('2180') },
+          ...pretpostavke2027,
+          prosjecnaPlaca: { ...pretpostavke2027.prosjecnaPlaca, value: new Decimal('2180') },
         },
       }
 
@@ -293,7 +305,7 @@ describe('usporediRezime', () => {
     })
 
     it('повертає рік правил, за якими рахувало', () => {
-      expect(usporedi('20000').godina).toBe(2026)
+      expect(usporedi('20000').godina).toBe(2027)
     })
   })
 
@@ -318,14 +330,14 @@ describe('усі три обртні режими в одному порівня
   const ZAGREB = { niza: 2300, visa: 3300 } as const
 
   const PUNA_PODLOGA: PodlogaUsporedbe = {
-    ...podloga2026,
-    obrtNaDohodak: obrtNaDohodak2026,
-    obrtNaDobit: obrtNaDobit2026,
-    drugaDjelatnost: drugaDjelatnost2026,
+    ...podloga2027,
+    obrtNaDohodak: obrtNaDohodak2027,
+    obrtNaDobit: obrtNaDobit2027,
+    drugaDjelatnost: drugaDjelatnost2027,
     nepunaGodina: PRAVILA_NEPUNE_GODINE,
-    placa: placa2026,
-    clanUprave: clanUprave2026,
-    plavaKarta: plavaKarta2026,
+    placa: placa2027,
+    clanUprave: clanUprave2027,
+    plavaKarta: plavaKarta2027,
   }
 
   const usporedi = (unos: Partial<UnosUsporedbe> = {}) =>
@@ -511,7 +523,7 @@ describe('усі три обртні режими в одному порівня
         { godisnjiPrimitak: eur(30000), stope: ZAGREB },
         {
           ...PUNA_PODLOGA,
-          pretpostavke: { ...pretpostavke2026, prosjecnaPlacaPrethodneGodine: undefined },
+          pretpostavke: { ...pretpostavke2027, prosjecnaPlacaPrethodneGodine: undefined },
         },
       ).rezimi.find((r) => r.id === 'zaposlenik')
 
@@ -622,24 +634,12 @@ describe('усі три обртні режими в одному порівня
     if (rezim?.ishod.status !== 'izracunato') throw new Error('паушал недоступний')
     const zClanarinom = rezim.ishod.izracun
 
-    // 30 000 € × 0,14212 % = 42,636 → 42,64 € понад 136,80 € komorskog.
-    expect(toCentString(zClanarinom.ukupnaDavanja)).toBe('179.44')
-    expect(toCentString(bezDjelatnosti.ukupnaDavanja)).toBe('136.80')
+    // 30 000 € × 0,14212 % = 42,636 → 42,64 € понад 108,00 € komorskog.
+    expect(toCentString(zClanarinom.ukupnaDavanja)).toBe('150.64')
+    expect(toCentString(bezDjelatnosti.ukupnaDavanja)).toBe('108.00')
     expect(zClanarinom.netoZaOsobu.amount.minus(bezDjelatnosti.netoZaOsobu.amount).toFixed(2)).toBe(
       '-42.64',
     )
-  })
-
-  it('новий обрт не платить komorski doprinos — і це видно в «на руки»', () => {
-    const rezim = usporedi({ noviObrt: true }).rezimi[0]
-    if (rezim?.ishod.status !== 'izracunato') throw new Error('паушал недоступний')
-
-    expect(toCentString(rezim.ishod.izracun.ukupnaDavanja)).toBe('0.00')
-    expect(
-      rezim.ishod.izracun.netoZaOsobu.amount
-        .minus(izracunZa('pausalni-obrt').netoZaOsobu.amount)
-        .toFixed(2),
-    ).toBe('136.80')
   })
 
   it('утриманці й діти зменшують porez na dohodak через osobni odbitak', () => {
@@ -698,44 +698,39 @@ describe('усі три обртні режими в одному порівня
   })
 })
 
-describe('дельта між сценаріями — перевірка ADR-0001', () => {
-  // Припущення тримаються НЕЗМІННИМИ навмисно. Правила й припущення — різні
-  // шари (ADR-0001), і зміна закону видно лише тоді, коли статистика не
-  // ворушиться. Проєкт несе прогнозну prosječna plaća, тож із нею числа
-  // розходяться всюди — але з правової причини, а зі статистичної.
-  const podlogaZa = (primitak: string, najava: boolean): PodlogaUsporedbe =>
-    najava ? { ...podloga2026, ruleset: rulesetNajave2027(eur(primitak).amount) } : podloga2026
+describe('шари даних на ухваленому законі 2027 — перевірка ADR-0001', () => {
+  // Правила й припущення — різні шари (ADR-0001). Зміна припущення рухає
+  // лише ті числа, що стоять на статистиці, а зміна розряду — лише ті, що
+  // стоять на законі. Тут обидві половини на одному наборі правил.
 
-  const netoZa = (primitak: string, najava: boolean) => {
-    const ishod = usporediRezime({ godisnjiPrimitak: eur(primitak) }, podlogaZa(primitak, najava))
-      .rezimi[0]?.ishod
-    if (ishod?.status !== 'izracunato') throw new Error(`паушал недоступний за ${primitak}`)
-    return ishod.izracun.netoZaOsobu
+  const netoZa = (primitak: string, podloga: Podloga) => pausal(primitak, podloga).netoZaOsobu
+
+  /** Прогнозна prosječna plaća HOK (2 180 €) замість опублікованої (2 166 €). */
+  const zPrognozom: Podloga = {
+    ...podloga2027,
+    pretpostavke: sProsjecnomPlacom(pretpostavke2027, 2180),
   }
 
-  it.each(['1000', '11300', '19900', '30600', '39999.99', '40000'])(
-    'на %s € дельта дорівнює нулю — реформа чіпає лише два верхні розряди',
-    (primitak) => {
-      expect(toCentString(netoZa(primitak, false))).toBe(toCentString(netoZa(primitak, true)))
-    },
-  )
-
-  it.each(['40000.01', '50000', '60000'])('на %s € дельта таки з’являється', (primitak) => {
-    expect(toCentString(netoZa(primitak, false))).not.toBe(toCentString(netoZa(primitak, true)))
+  it('сама лише зміна припущення рухає «на руки» там, де закон не змінився', () => {
+    // 20 000 − 550,80 − 3 819,36 − 108,00 = 15 521,84 (2 180 × 0,4 × 12 × 36,5 %)
+    // проти 15 546,37 на 2 166 €: податок і внесок палати ті самі.
+    expect(toCentString(netoZa('20000', podloga2027))).toBe('15546.37')
+    expect(toCentString(netoZa('20000', zPrognozom))).toBe('15521.84')
+    expect(toCentString(pausal('20000', zPrognozom).ukupanPorez)).toBe(
+      toCentString(pausal('20000').ukupanPorez),
+    )
   })
 
-  it('сама лише зміна припущення рухає число там, де закон не змінився', () => {
-    // Це друга половина ADR-0001: розходження двох офіційних таблиць на 2027
-    // рік пояснюється не різними правилами, а різною prosječna plaća.
-    const zPrognozom = usporediRezime(
-      { godisnjiPrimitak: eur('20000') },
-      { ...podloga2026, pretpostavke: pretpostavkeNajave2027 },
-    ).rezimi[0]?.ishod
-    if (zPrognozom?.status !== 'izracunato') throw new Error('паушал недоступний')
-
-    expect(toCentString(zPrognozom.izracun.netoZaOsobu)).not.toBe(
-      toCentString(netoZa('20000', false)),
-    )
+  it('перетин 40 000 € рухає внески через закон, а не через припущення', () => {
+    // Припущення те саме, а внески різні: 4 269,186 − 3 794,832 = 474,354.
+    expect(
+      toCentString(
+        subtract(
+          pausal('40000.01').doprinosi.ukupnoGodisnje,
+          pausal('40000').doprinosi.ukupnoGodisnje,
+        ),
+      ),
+    ).toBe('474.35')
   })
 })
 
@@ -753,10 +748,10 @@ describe('«на руки» означене однаково в усіх реж
   const UKUPNI_IZDACI = '4000.00'
 
   const puna: PodlogaUsporedbe = {
-    ...podloga2026,
-    obrtNaDohodak: obrtNaDohodak2026,
-    obrtNaDobit: obrtNaDobit2026,
-    drugaDjelatnost: drugaDjelatnost2026,
+    ...podloga2027,
+    obrtNaDohodak: obrtNaDohodak2027,
+    obrtNaDobit: obrtNaDobit2027,
+    drugaDjelatnost: drugaDjelatnost2027,
     nepunaGodina: PRAVILA_NEPUNE_GODINE,
   }
 

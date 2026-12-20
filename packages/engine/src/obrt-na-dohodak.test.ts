@@ -1,16 +1,14 @@
-// TODO(злиття): замінити на `@hr-tax/data`, коли `packages/data/src/index.ts`
-// експортуватиме модуль. Файл індексу належить злиттю гілок, а не цьому
-// тікету, тож поки що правила доводиться діставати шляхом.
 import {
   assertMatchesHok,
   type HokCellRef,
   hokFormula,
   hokRawValue,
   jedinicaBySifra,
-  obrtNaDohodak2026,
+  obrtNaDohodak2027,
   type ParStopa,
-  pretpostavke2026,
-  ruleset2026,
+  pretpostavke2027,
+  ruleset2027,
+  sProsjecnomPlacom,
 } from '@hr-tax/data'
 import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
@@ -39,9 +37,9 @@ const mjesecnaOsnovicaIliPad = (doprinosi: {
 }
 
 const podloga: PodlogaObrtaNaDohodak = {
-  ruleset: ruleset2026,
-  pretpostavke: pretpostavke2026,
-  obrtNaDohodak: obrtNaDohodak2026,
+  ruleset: ruleset2027,
+  pretpostavke: pretpostavke2027,
+  obrtNaDohodak: obrtNaDohodak2027,
 }
 
 /**
@@ -94,8 +92,8 @@ const izracunaj = (argumenti: Argumenti = {}): Izracun => {
   return ishod.izracun
 }
 
-/** Річні `doprinosi` за коефіцієнтом 0,65: 1 993 × 0,65 × 36,5 % × 12. */
-const GODISNJI_DOPRINOSI = new Decimal('5674.071')
+/** Річні `doprinosi` за коефіцієнтом 0,65: 2 166 × 0,65 × 36,5 % × 12 = 6 166,602. */
+const GODISNJI_DOPRINOSI = new Decimal('6166.602')
 
 /** Річний `osobni odbitak` без утриманців: 600 × 12. */
 const GODISNJI_ODBITAK_BEZ_UZDRZAVANIH = new Decimal('7200')
@@ -342,7 +340,7 @@ describe('obrt na dohodak', () => {
     it('doprinosi розкладені на три складові, з яких лише II. stup персональний', () => {
       const { doprinosi } = izracunaj({ primitak: PRIMITAK_POD_PRAGOM })
 
-      expect(toCentString(mjesecnaOsnovicaIliPad(doprinosi))).toBe('1295.45')
+      expect(toCentString(mjesecnaOsnovicaIliPad(doprinosi))).toBe('1407.90')
       expect([
         doprinosi.moPrviStup.osobnaStednja,
         doprinosi.moDrugiStup.osobnaStednja,
@@ -400,7 +398,7 @@ describe('obrt na dohodak', () => {
     })
   })
 
-  describe('голден-тести проти калькулятора HOK 2026', () => {
+  describe('голден-тести проти калькулятора HOK 2027', () => {
     /**
      * Стовпець B аркуша HOK — «OBRT obveznik poreza na dohodak».
      *
@@ -411,7 +409,7 @@ describe('obrt na dohodak', () => {
      * поява запису про ці комірки має стати видимою, а не мовчки пройти.
      */
     const dohodovnaCelija = (cell: string): HokCellRef => ({
-      scenario: 'in-force-2026',
+      scenario: 'announced-2027',
       sheet: 'PREGLED MOGUĆNOSTI ',
       cell,
     })
@@ -419,12 +417,26 @@ describe('obrt na dohodak', () => {
     const uHok = (cell: string, actual: Money<'EUR'>) =>
       assertMatchesHok({ ...dohodovnaCelija(cell), actual: toCentString(actual) })
 
-    const izracun = izracunaj()
+    // Комірки B5/B6/B21 залежать від prosječna plaća, а HOK рахує зі своїм
+    // прогнозом 2 180 (формула `2180*0.65*36.5/100`), не з опублікованими
+    // 2 166. Тому звірка йде на test-local podloga з 2 180: 1 417 × 36,5 % =
+    // 517,205 на місяць. Сам закон і наші 2 166 це не міняє.
+    const podlogaHok: PodlogaObrtaNaDohodak = {
+      ...podloga,
+      pretpostavke: sProsjecnomPlacom(pretpostavke2027, 2180),
+    }
+    const izracun = (() => {
+      const ishod = izracunajObrtNaDohodak(unos(), podlogaHok)
+      if (ishod.status !== 'izracunato') throw new Error(`Режим недоступний: ${ishod.razlog}`)
+      return ishod.izracun
+    })()
 
     it('стовпець B — це справді обрт на дохідок', () => {
       // Сторож від зсуву фікстури: якби стовпці роз'їхалися, тести нижче
       // мовчки звіряли б нас із паушалом або з обртом у системі porez na dobit.
-      expect(hokRawValue(dohodovnaCelija('B2'))).toBe('OBRT obveznik poreza na dohodak')
+      expect(hokRawValue(dohodovnaCelija('B2'))).toBe(
+        'OBRT obveznik poreza na dohodak (poslovne knjige)',
+      )
     })
 
     it('місячні doprinosi сходяться (B5)', () => {

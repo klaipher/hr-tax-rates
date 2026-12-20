@@ -18,7 +18,7 @@ import { MJESECNI_PRAG_VISE_STOPE, OSNOVNI_OSOBNI_ODBITAK } from './zajednicke-v
  * за іншим законом і з іншої бази (CONTEXT.md).
  */
 
-const CHECKED_ON = '2026-08-04' as const
+const CHECKED_ON = '2026-12-20' as const
 
 /**
  * Дата, коли `čl. 2.` перечитано на тексті акта.
@@ -40,7 +40,7 @@ const ZAKON_O_POREZU_NA_DOBIT = {
   jurisdiction: 'HR',
   act: 'Zakon o porezu na dobit',
   gazette:
-    'NN 177/04, 90/05, 57/06, 146/08, 80/10, 22/12, 148/13, 143/14, 50/16, 115/16, 106/18, 121/19, 32/20, 138/20, 114/22, 114/23, 151/25',
+    'NN 177/04, 90/05, 57/06, 146/08, 80/10, 22/12, 148/13, 143/14, 50/16, 115/16, 106/18, 121/19, 32/20, 138/20, 114/22, 114/23, 151/25, 142/26',
   url: 'https://www.zakon.hr/z/99/zakon-o-porezu-na-dobit',
   status: 'in-force',
 } as const
@@ -66,7 +66,7 @@ export interface PorezNaDobitPravila {
  * Коли обрт потрапляє в систему `porez na dobit` — і як із неї не вийти.
  *
  * Число тут те саме, що в `pragPrihoda`, — мільйон, — але це інший мільйон.
- * `čl. 28.` міряє `prihodi` **поточного** періоду й вирішує ставку; `čl. 2.
+ * `čl. 27.a` міряє `prihodi` **поточного** періоду й вирішує ставку; `čl. 2.
  * st. 4.` міряє `ukupni primitak` **попереднього** й вирішує, чи ти взагалі
  * в цій системі. Обрт може мати мільйонний `primitak` торік і нульові
  * `prihodi` цього року — і все одно бути обов'язковим платником. Тримати
@@ -146,24 +146,24 @@ export interface ObrtNaDobitPravila {
   readonly stopaPorezaNaIsplatuDobiti: Sourced<Decimal>
 }
 
-/** Чинні правила `obrt na dobit` на 2026 рік. */
-export const obrtNaDobit2026: ObrtNaDobitPravila = {
+/** Чинні правила `obrt na dobit` на 2027 рік. */
+export const obrtNaDobit2027: ObrtNaDobitPravila = {
   porezNaDobit: {
     nizaStopa: sourced(new Decimal('0.10'), {
       ...ZAKON_O_POREZU_NA_DOBIT,
-      article: 'čl. 28. t. 1.',
+      article: 'čl. 27.a t. 1.',
       checkedOn: CHECKED_ON,
     }),
     visaStopa: sourced(new Decimal('0.18'), {
       ...ZAKON_O_POREZU_NA_DOBIT,
-      article: 'čl. 28. t. 2.',
+      article: 'čl. 27.a t. 2.',
       checkedOn: CHECKED_ON,
     }),
     // Поріг названий в обох пунктах статті одразу, тож джерело — стаття
     // цілком, а не котрийсь із них.
     pragPrihoda: sourced(new Decimal('1000000'), {
       ...ZAKON_O_POREZU_NA_DOBIT,
-      article: 'čl. 28.',
+      article: 'čl. 27.a',
       checkedOn: CHECKED_ON,
     }),
   },
@@ -180,8 +180,7 @@ export const obrtNaDobit2026: ObrtNaDobitPravila = {
     },
   },
   poduzetnickaPlaca: {
-    // Naredba o iznosima osnovica za obračun doprinosa za 2026. (NN 150/25,
-    // čl. 6. r. br. 2) друкує за цим коефіцієнтом 2 192,30 € — але саме як
+    // На 2027 рік за цим коефіцієнтом виходить 2 166 € × 1,1 = 2 382,60 € —
     // добуток `prosječna plaća × 1,1`, тож тут зберігається множник, а не
     // готова сума (ADR-0001).
     koeficijent: sourced(new Decimal('1.1'), {

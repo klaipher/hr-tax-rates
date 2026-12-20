@@ -1,11 +1,11 @@
-import { placa2026, pretpostavke2026, ruleset2026 } from '@hr-tax/data'
+import { placa2027, pretpostavke2027, ruleset2027 } from '@hr-tax/data'
 import { describe, expect, it } from 'vitest'
 import { eur, type Money, subtract, toCentString } from './money.ts'
 import { BEZ_UZDRZAVANIH } from './obrt-na-dohodak.ts'
 import { izracunajPlacu, type UlazPlace } from './placa.ts'
 import type { Podloga } from './types.ts'
 
-const podloga: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+const podloga: Podloga = { ruleset: ruleset2027, pretpostavke: pretpostavke2027 }
 
 /**
  * Рівні ставки замість справжніх ставок міста.
@@ -17,10 +17,10 @@ const podloga: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 
  */
 const STOPE = { niza: 2000, visa: 3000 } as const
 
-/** Найнижча `osnovica` трудового відношення: 1 993 × 0,38 = 757,34. */
+/** Найнижча `osnovica` трудового відношення: 2 166 × 0,38 = 823,08 (ZoD `čl. 200. st. 3.`). */
 const najnizaOsnovica = {
-  mjesecniIznos: eur('757.34'),
-  izvor: placa2026.koeficijentNajnizeOsnovice.source,
+  mjesecniIznos: eur('823.08'),
+  izvor: placa2027.koeficijentNajnizeOsnovice.source,
 }
 
 const ulaz = (dopune: Partial<UlazPlace> = {}): UlazPlace => ({
@@ -38,7 +38,7 @@ const ulaz = (dopune: Partial<UlazPlace> = {}): UlazPlace => ({
 })
 
 const izracunaj = (dopune: Partial<UlazPlace> = {}) =>
-  izracunajPlacu(ulaz(dopune), podloga, placa2026)
+  izracunajPlacu(ulaz(dopune), podloga, placa2027)
 
 /** Коди застережень цього розрахунку — без сум, бо тут перевіряється склад. */
 const kodovi = (dopune: Partial<UlazPlace> = {}) =>
@@ -134,7 +134,7 @@ describe('plaća', () => {
     })
 
     it('база не буває від’ємною, і податку з неї немає', () => {
-      // 600 брутто: внески 151,468 (з підлоги 757,34), odbitak 600 — база
+      // 600 брутто: внески 164,616 (з підлоги 823,08), odbitak 600 — база
       // пішла б у мінус, а від’ємного податку не буває.
       const { porez } = izracunaj({ mjesecnaBrutoPlaca: eur(600) })
 
@@ -226,16 +226,16 @@ describe('plaća', () => {
   describe('законна підлога бази', () => {
     it('піднімає базу внесків, не чіпаючи самої plaća', () => {
       // 600 брутто — законна робота на пів ставки. Внески закон однаково
-      // нарахує з 757,34, а plaća лишається 600.
+      // нарахує з 823,08, а plaća лишається 600.
       const { doprinosi, mjesecnaOsnovicaDoprinosa, godisnjaBrutoPlaca } = izracunaj({
         mjesecnaBrutoPlaca: eur(600),
       })
 
-      expect(toCentString(mjesecnaOsnovicaDoprinosa)).toBe('757.34')
+      expect(toCentString(mjesecnaOsnovicaDoprinosa)).toBe('823.08')
       expect(toCentString(godisnjaBrutoPlaca)).toBe('7200.00')
-      // MO I: (757,34 − 300 знижки) × 15 % × 12 = 823,212.
-      // MO II: 757,34 × 5 % × 12 = 454,404 — знижка сюди не доходить.
-      expect(toCentString(doprinosi.ukupnoGodisnjeNaTeretOsobe)).toBe('1277.62')
+      // MO I: (823,08 − 300 знижки) × 15 % × 12 = 941,544.
+      // MO II: 823,08 × 5 % × 12 = 493,848 — знижка сюди не доходить.
+      expect(toCentString(doprinosi.ukupnoGodisnjeNaTeretOsobe)).toBe('1435.39')
     })
 
     it('вища plaća підлоги не помічає', () => {
@@ -286,12 +286,12 @@ describe('plaća', () => {
     })
 
     it('поріг міряється по фактичній plaća, а не по піднятій базі', () => {
-      // 600 € plaća: база піднята до 757,34 законною підлогою, але знижку
-      // закон дає за plaća — і дає повні 300, а не 0,5 × (1 300 − 757,34).
+      // 600 € plaća: база піднята до 823,08 законною підлогою, але знижку
+      // закон дає за plaća — і дає повні 300, а не 0,5 × (1 300 − 823,08).
       const { doprinosi } = izracunaj({ mjesecnaBrutoPlaca: eur(600) })
 
-      // (757,34 − 300) × 15 % × 12 = 823,212.
-      expect(toCentString(doprinosi.moPrviStup.godisnjiIznos)).toBe('823.21')
+      // (823,08 − 300) × 15 % × 12 = 941,544.
+      expect(toCentString(doprinosi.moPrviStup.godisnjiIznos)).toBe('941.54')
     })
 
     it('на високих зарплатах знижки немає взагалі', () => {
@@ -316,9 +316,9 @@ describe('plaća', () => {
       expect(kodovi()).toContain('neoporezivi-primici-nisu-uracunati')
     })
 
-    it('нижче за мінімальну каже про неповний робочий час, а не про порушення', () => {
+    it('нижче за мінімальну (1 130 €) каже про неповний робочий час, а не про порушення', () => {
       expect(kodovi({ mjesecnaBrutoPlaca: eur(600) })).toContain('ispod-minimalne-place')
-      expect(kodovi({ mjesecnaBrutoPlaca: eur(1050) })).not.toContain('ispod-minimalne-place')
+      expect(kodovi({ mjesecnaBrutoPlaca: eur(1130) })).not.toContain('ispod-minimalne-place')
     })
 
     it('каже, коли закон підняв базу вище за задану plaća', () => {

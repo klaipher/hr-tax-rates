@@ -1,13 +1,13 @@
 import {
-  clanUprave2026,
-  drugaDjelatnost2026,
-  obrtNaDobit2026,
-  obrtNaDohodak2026,
+  clanUprave2027,
+  drugaDjelatnost2027,
+  obrtNaDobit2027,
+  obrtNaDohodak2027,
   PRAVILA_NEPUNE_GODINE,
-  placa2026,
-  plavaKarta2026,
-  pretpostavke2026,
-  ruleset2026,
+  placa2027,
+  plavaKarta2027,
+  pretpostavke2027,
+  ruleset2027,
 } from '@hr-tax/data'
 import type { PodlogaUsporedbe } from '@hr-tax/engine'
 
@@ -19,13 +19,13 @@ import type { PodlogaUsporedbe } from '@hr-tax/engine'
  * переклад було б порушенням ADR-0002.
  */
 export const PODLOGA: PodlogaUsporedbe = {
-  ruleset: ruleset2026,
-  pretpostavke: pretpostavke2026,
-  obrtNaDohodak: obrtNaDohodak2026,
-  obrtNaDobit: obrtNaDobit2026,
-  drugaDjelatnost: drugaDjelatnost2026,
+  ruleset: ruleset2027,
+  pretpostavke: pretpostavke2027,
+  obrtNaDohodak: obrtNaDohodak2027,
+  obrtNaDobit: obrtNaDobit2027,
+  drugaDjelatnost: drugaDjelatnost2027,
   nepunaGodina: PRAVILA_NEPUNE_GODINE,
-  placa: placa2026,
-  clanUprave: clanUprave2026,
-  plavaKarta: plavaKarta2026,
+  placa: placa2027,
+  clanUprave: clanUprave2027,
+  plavaKarta: plavaKarta2027,
 }

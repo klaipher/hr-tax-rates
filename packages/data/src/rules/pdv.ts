@@ -31,7 +31,7 @@ import { ZAKON_O_PDV } from './akti.ts'
  * тестом.
  */
 
-const CHECKED_ON = '2026-08-04' as const
+const CHECKED_ON = '2026-12-20' as const
 
 /** Стаття `Zakon o PDV-u` разом із датою звірки — форма, якої вимагає ADR-0002. */
 const clanak = (article: string): LegalReference => ({
@@ -47,7 +47,7 @@ const clanak = (article: string): LegalReference => ({
  * вести до статті, бо на картці воно з’являється текстом, а людина мусить
  * дійти від тексту до закону за один клік (ADR-0002).
  */
-export const pdvPravila2026 = {
+export const pdvPravila2027 = {
   /**
    * Загальна ставка `PDV` (ПДВ / VAT). Нею рахується і клин у ціні на виході,
    * і самостійно нарахований податок на вході.

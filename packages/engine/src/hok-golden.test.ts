@@ -3,8 +3,9 @@ import {
   type HokCellRef,
   hokFormula,
   parseRazredChain,
-  pretpostavke2026,
-  ruleset2026,
+  pretpostavke2027,
+  ruleset2027,
+  sProsjecnomPlacom,
 } from '@hr-tax/data'
 import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
@@ -14,7 +15,7 @@ import type { Izracun, Podloga } from './types.ts'
 import { usporediRezime } from './usporedba.ts'
 
 /**
- * Голден-тести проти калькулятора HOK на чинний 2026 рік.
+ * Голден-тести проти калькулятора HOK на 2027 рік (книга HOK «2027 prema najavljenim mjerama»).
  *
  * Оракулом лишається закон, а не HOK (ADR-0003): усе тут іде через
  * `assertMatchesHok`, який валить тест на будь-якій розбіжності, не внесеній
@@ -25,16 +26,24 @@ import { usporediRezime } from './usporedba.ts'
  * з тексту формули `parseRazredChain`, і вона працює на будь-якому вході.
  */
 
-const SCENARIO = 'in-force-2026' as const
+const SCENARIO = 'announced-2027' as const
 const PREGLED = 'PREGLED MOGUĆNOSTI '
 
 /** Стовпець C аркуша HOK — «OBRT izbor paušalno oporezivanje». */
 const pausalnaCelija = (cell: string): HokCellRef => ({ scenario: SCENARIO, sheet: PREGLED, cell })
 
-const podloga2026: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+/**
+ * Книга HOK рахує на власній прогнозній `prosječna plaća` 2 180 €, а не на
+ * опублікованих 2 166 € (NN 136/26). Усе, що залежить від плати — внески, —
+ * звіряється саме на 2 180 €; правила ті самі, що в ухваленому законі.
+ */
+const podloga2027: Podloga = {
+  ruleset: ruleset2027,
+  pretpostavke: sProsjecnomPlacom(pretpostavke2027, 2180),
+}
 
 const pausal = (godisnjiPrimitak: Decimal.Value): Izracun => {
-  const { rezimi } = usporediRezime({ godisnjiPrimitak: eur(godisnjiPrimitak) }, podloga2026)
+  const { rezimi } = usporediRezime({ godisnjiPrimitak: eur(godisnjiPrimitak) }, podloga2027)
   const ishod = rezimi.find((rezim) => rezim.id === 'pausalni-obrt')?.ishod
   if (ishod?.status !== 'izracunato') {
     throw new Error(`Паушал недоступний за primitak ${String(godisnjiPrimitak)}`)
@@ -46,7 +55,7 @@ const pausalniPorez = (godisnjiPrimitak: Decimal.Value): string =>
   toCentString(pausal(godisnjiPrimitak).ukupanPorez)
 
 const pausalNedostupan = (godisnjiPrimitak: Decimal.Value): boolean => {
-  const { rezimi } = usporediRezime({ godisnjiPrimitak: eur(godisnjiPrimitak) }, podloga2026)
+  const { rezimi } = usporediRezime({ godisnjiPrimitak: eur(godisnjiPrimitak) }, podloga2027)
   return rezimi.find((rezim) => rezim.id === 'pausalni-obrt')?.ishod.status === 'nedostupno'
 }
 
@@ -58,7 +67,7 @@ const hokRazredi = parseRazredChain(hokFormula(pausalnaCelija('C13')))
 
 const uCentima = (raw: string): string => new Decimal(raw).toFixed(2)
 
-describe('паушальний обрт проти калькулятора HOK 2026', () => {
+describe('паушальний обрт проти калькулятора HOK 2027', () => {
   describe('таблиця розрядів', () => {
     it('HOK знає рівно сім розрядів', () => {
       // Сторож від мовчазного звуження оракула: якби розбір формули загубив
@@ -137,9 +146,9 @@ describe('паушальний обрт проти калькулятора HOK 
       const [davanje] = izracun.obveznaDavanja
       if (davanje?.status !== 'obračunato') throw new Error('внесок палати не нарахований')
 
-      // 1,9 % osnovnog osobnog odbitka × 12 = 136,80 € на рік.
-      expect(toCentString(davanje.godisnjiIznos)).toBe('136.80')
-      expect(toCentString(izracun.ukupnaDavanja)).toBe('136.80')
+      // 1,5 % osnovnog osobnog odbitka (600 €) × 12 = 108,00 € на рік.
+      expect(toCentString(davanje.godisnjiIznos)).toBe('108.00')
+      expect(toCentString(izracun.ukupnaDavanja)).toBe('108.00')
     })
   })
 })

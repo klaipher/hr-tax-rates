@@ -1,4 +1,4 @@
-import { pdvPravila2026 } from '@hr-tax/data'
+import { pdvPravila2027 } from '@hr-tax/data'
 import {
   eur,
   type Money,
@@ -38,7 +38,7 @@ export const Pdv = ({
           tipKlijenta,
           godisnjeInozemneUsluge: eur(inozemneUsluge),
         },
-        pdvPravila2026,
+        pdvPravila2027,
       ),
     [godisnjiPrimitak, tipKlijenta, inozemneUsluge],
   )

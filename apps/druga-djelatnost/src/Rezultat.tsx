@@ -305,6 +305,16 @@ const StranaObrta_ = ({ obrt }: { readonly obrt: IzracunDrugeDjelatnosti['obrt']
         )}
       </dl>
       <Doprinosi_ stavke={svi} ukupno={doprinosi.ukupnoGodisnje} />
+      {/* Стеля спрацьовує лише в сьомому розряді, і саме там без пояснення
+          внески виглядали б меншими, ніж «17,5 % від paušalni dohodak». */}
+      {doprinosi.gornjaGranica.primijenjena && (
+        <p className="razlog">
+          paušalni dohodak більший за стелю бази внесків —{' '}
+          <Iznos iznos={doprinosi.gornjaGranica.iznos} /> на рік (
+          {doprinosi.gornjaGranica.izvor.article}), тож внески рахуються зі стелі. З 2027 року стеля
+          діє й на паушальну базу.
+        </p>
+      )}
 
       {/* Підсвічене навмисно: це єдине число на сторінці, яке відповідає на
           питання «а що дала сама паралельність». Решта показує, скільки коштує

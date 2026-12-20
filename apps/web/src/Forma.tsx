@@ -8,7 +8,7 @@ import {
   nkdPoSkupinama,
   POPUST_ZA_POTPOMOGNUTA_PODRUCJA,
   PRAVILA_NEPUNE_GODINE,
-  placa2026,
+  placa2027,
   RASPON_SPOMENICKE_RENTE_PO_M2,
   searchJedinice,
   sveJedinice,
@@ -81,8 +81,6 @@ export interface StanjeForme {
   readonly uzRadniOdnos: boolean
   /** Місяць відкриття обрту; `undefined` — повний рік. */
   readonly mjesecPocetka: Mjesec | undefined
-  /** Чи обрт у перших двох роках від першого впису в `Obrtni registar`. */
-  readonly noviObrt: boolean
   /** Кого платник утримує — від цього залежить `osobni odbitak`. */
   readonly uzdrzavani: Uzdrzavani
   /**
@@ -150,7 +148,6 @@ export const POCETNO_STANJE: StanjeForme = {
   rucneStope: undefined,
   uzRadniOdnos: false,
   mjesecPocetka: undefined,
-  noviObrt: false,
   uzdrzavani: { clanoviUzeObitelji: 0, djeca: 0 },
   osobeSInvaliditetom: [],
   // Типове значення видиме, а не порожнє: «знижки немає» — це відповідь, і
@@ -308,7 +305,7 @@ const OLAKSICE_MLADIH: readonly OlaksicaMladih[] = ['nema', 'do-25', 'od-26-do-3
  * Береться з чинних правил, а не переписується сюди: одне число — одне місце,
  * і посилання під полем мусить вести туди ж, куди веде розрахунок (ADR-0002).
  */
-const KOEFICIJENTI_INVALIDNOSTI = placa2026.osobniOdbitak.koeficijentInvalidnosti.source
+const KOEFICIJENTI_INVALIDNOSTI = placa2027.osobniOdbitak.koeficijentInvalidnosti.source
 
 export const Forma = ({ stanje, onPromjena }: Props) => {
   const { t, format } = useI18n()
@@ -454,7 +451,7 @@ export const Forma = ({ stanje, onPromjena }: Props) => {
   const { niza, visa } = najsireGranice
   const { najmanje, najvise } = RASPON_SPOMENICKE_RENTE_PO_M2.value
   // Стеля не залежить від жодного введеного числа, тож рахується раз.
-  const stelja = useMemo(() => steljaNeoporezivihPrimitaka(placa2026), [])
+  const stelja = useMemo(() => steljaNeoporezivihPrimitaka(placa2027), [])
 
   // Підсумок секції — те, що видно, коли вона згорнута. Складається тут, а не
   // в словнику: це не речення, а перелік уже введених значень, і кожна локаль
@@ -847,16 +844,6 @@ export const Forma = ({ stanje, onPromjena }: Props) => {
             {t.unos.brojMjeseci(String(razdoblje.value))}
             <Izvor izvor={razdoblje.source} />
           </p>
-        )}
-
-        {potvrda(
-          'novi-obrt',
-          t.unos.noviObrt,
-          stanje.noviObrt,
-          (noviObrt) => {
-            promijeni({ noviObrt })
-          },
-          t.unos.noviObrtPrijevod,
         )}
 
         {potvrda(

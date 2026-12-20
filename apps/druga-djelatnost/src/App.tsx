@@ -56,7 +56,6 @@ export const App = () => {
         sPotpunimInvaliditetom: forma.sPotpunimInvaliditetom,
       },
       dob: dobIzForme(forma),
-      noviObrt: forma.noviObrt,
     }
 
     // Підміняється саме та статистика, яку рухає поле, — і робить це шар
@@ -114,7 +113,7 @@ export const App = () => {
       <footer className="pretpostavke">
         <h2>Звідки числа</h2>
         <p className="razlog">
-          Закон і статистика — два різні шари (ADR-0001). Правила взяті з чинних актів на 2026 рік;
+          Закон і статистика — два різні шари (ADR-0001). Правила взяті з чинних актів на 2027 рік;
           середня зарплата, на якій стоять бази внесків, —{' '}
           {formatEur(eur(PODLOGA.pretpostavke.prosjecnaPlaca.value))} за {PROSJECNA_PLACA_RAZDOBLJE}
           . Це <strong>не</strong> те число, що в полі внизу: там середня за повний попередній рік,

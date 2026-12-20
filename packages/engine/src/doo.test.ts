@@ -1,9 +1,9 @@
 import {
-  clanUprave2026,
-  obrtNaDobit2026,
-  placa2026,
-  pretpostavke2026,
-  ruleset2026,
+  clanUprave2027,
+  obrtNaDobit2027,
+  placa2027,
+  pretpostavke2027,
+  ruleset2027,
 } from '@hr-tax/data'
 import { describe, expect, it } from 'vitest'
 import {
@@ -16,13 +16,13 @@ import { eur, toCentString } from './money.ts'
 import { BEZ_UZDRZAVANIH } from './obrt-na-dohodak.ts'
 import type { Podloga, Porez } from './types.ts'
 
-const podloga: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+const podloga: Podloga = { ruleset: ruleset2027, pretpostavke: pretpostavke2027 }
 
 const pravila: PravilaDoo = {
-  porezNaDobit: obrtNaDobit2026.porezNaDobit,
-  stopaPorezaNaIsplatuDobiti: obrtNaDobit2026.stopaPorezaNaIsplatuDobiti,
-  placa: placa2026,
-  clanUprave: clanUprave2026,
+  porezNaDobit: obrtNaDobit2027.porezNaDobit,
+  stopaPorezaNaIsplatuDobiti: obrtNaDobit2027.stopaPorezaNaIsplatuDobiti,
+  placa: placa2027,
+  clanUprave: clanUprave2027,
 }
 
 /** Рівні ставки міста — щоб кожен крок можна було перевірити в голові. */
@@ -52,17 +52,17 @@ const porezPoNazivu = (izlaz: { readonly porezi: readonly Porez[] }, hr: string)
 describe('d.o.o.', () => {
   describe('vlasnik u radnom odnosu', () => {
     it('бере законну підлогу plaća, а не мінімальну зарплату', () => {
-      // 1 993 × 0,65 = 1 295,45 — підлога члена правління в трудовому
-      // відношенні (`čl. 19.` Naredbe), а не minimalna plaća 1 050.
-      expect(toCentString(sPlacom().doprinosi.mjesecnaOsnovica ?? eur(0))).toBe('1295.45')
+      // 2 166 × 0,65 = 1 407,90 — підлога члена правління в трудовому
+      // відношенні (ZoD `čl. 21. st. 2.`), а не minimalna plaća 1 130.
+      expect(toCentString(sPlacom().doprinosi.mjesecnaOsnovica ?? eur(0))).toBe('1407.90')
     })
 
     it('не дає опустити базу нижче за підлогу, скільки б власник собі не призначив', () => {
       // Саме тут гине арбітраж «поставлю собі мінімалку, решту виведу
-      // дивідендами»: закон однаково порахує внески з 1 295,45.
-      const zadano = sPlacom({ mjesecnaPlacaVlasnika: eur(1050) })
+      // дивідендами»: закон однаково порахує внески з 1 407,90.
+      const zadano = sPlacom({ mjesecnaPlacaVlasnika: eur(1130) })
 
-      expect(toCentString(zadano.doprinosi.mjesecnaOsnovica ?? eur(0))).toBe('1295.45')
+      expect(toCentString(zadano.doprinosi.mjesecnaOsnovica ?? eur(0))).toBe('1407.90')
       expect(zadano.napomene.map((n) => n.kod)).toContain('placa-podignuta-na-najnizu-osnovicu')
     })
 
@@ -77,14 +77,12 @@ describe('d.o.o.', () => {
       // ZO тут теж його, бо виходить із тієї самої dobit, яку він інакше
       // забрав би дивідендами, — тож обидва підсумки збігаються.
       //
-      // Підлога 1 295,45 стоїть **під** порогом 1 300, тож `čl. 21.a` дає
-      // навіть їй тонку знижку 0,5 × (1 300 − 1 295,45) = 2,275, і база
-      // MO I. stup падає до 1 293,175. Дрібниця, але саме такі дрібниці й
-      // розходяться тихо.
+      // Підлога 1 407,90 стоїть **над** порогом 1 300, тож знижки `čl. 21.a`
+      // немає, і всі внески йдуть з повної бази: 16 894,80 × 36,5 % = 6 166,602.
       const { doprinosi } = sPlacom()
 
-      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('5669.98')
-      expect(toCentString(doprinosi.ukupnoGodisnjeNaTeretOsobe)).toBe('5669.98')
+      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('6166.60')
+      expect(toCentString(doprinosi.ukupnoGodisnjeNaTeretOsobe)).toBe('6166.60')
     })
 
     it('платить три податки: з plaća, з dobit і з виплати власнику', () => {
@@ -96,39 +94,40 @@ describe('d.o.o.', () => {
         'porez na dohodak od kapitala pri isplati dobiti',
       ])
 
-      // (1 295,45 − 258,749 утриманих внесків − 600) × 12 = 5 240,415 × 20 %.
+      // 20 % від 1 407,90 = 281,58 утриманих внесків (MO I 211,185 + MO II 70,395);
+      // (1 407,90 − 281,58 − 600) × 12 = 6 315,84 × 20 %.
       expect(toCentString(porezPoNazivu(izlaz, 'porez na dohodak iz plaće').godisnjiIznos)).toBe(
-        '1048.08',
+        '1263.17',
       )
-      // dobit = 100 000 − (15 545,40 + 2 564,99) = 81 889,61; × 10 %.
-      expect(toCentString(porezPoNazivu(izlaz, 'porez na dobit').godisnjiIznos)).toBe('8188.96')
-      // (81 889,61 − 8 188,96) × 12 %.
+      // dobit = 100 000 − (16 894,80 + 2 787,642) = 80 317,558; × 10 %.
+      expect(toCentString(porezPoNazivu(izlaz, 'porez na dobit').godisnjiIznos)).toBe('8031.76')
+      // (80 317,558 − 8 031,756) × 12 %.
       expect(
         toCentString(
           porezPoNazivu(izlaz, 'porez na dohodak od kapitala pri isplati dobiti').godisnjiIznos,
         ),
-      ).toBe('8844.08')
+      ).toBe('8674.30')
     })
 
     it('plaća разом із внеском понад неї зменшує базу porez na dobit', () => {
-      // 15 545,40 брутто + 2 564,99 ZO. Обидва — витрата фірми.
-      expect(toCentString(sPlacom().ukupniTrosakPlace)).toBe('18110.39')
+      // 16 894,80 брутто + 2 787,64 ZO (16,5 %). Обидва — витрата фірми.
+      expect(toCentString(sPlacom().ukupniTrosakPlace)).toBe('19682.44')
     })
 
     it('olakšica za mlade доходить і сюди, бо plaća лишається plaća', () => {
       const mlad = sPlacom({ dob: 25 })
 
-      expect(toCentString(mlad.povratPoreza)).toBe('1048.08')
+      expect(toCentString(mlad.povratPoreza)).toBe('1263.17')
       expect(toCentString(sPlacom().povratPoreza)).toBe('0.00')
     })
   })
 
   describe('vlasnik član uprave', () => {
     it('нараховує внески з приписаної osnovica, а не з plaća', () => {
-      // 1 993 × 1,0 — коефіцієнт члена правління без трудового договору.
-      expect(toCentString(clanUprave().doprinosi.mjesecnaOsnovica ?? eur(0))).toBe('1993.00')
-      // 23 916 × 36,5 %.
-      expect(toCentString(clanUprave().doprinosi.ukupnoGodisnje)).toBe('8729.34')
+      // 2 166 × 1,0 — коефіцієнт члена правління без трудового договору (ZoD `čl. 92.`).
+      expect(toCentString(clanUprave().doprinosi.mjesecnaOsnovica ?? eur(0))).toBe('2166.00')
+      // 25 992 × 36,5 %.
+      expect(toCentString(clanUprave().doprinosi.ukupnoGodisnje)).toBe('9487.08')
     })
 
     it('платить два податки, а не три: plaća немає, тож немає й податку з неї', () => {
@@ -139,9 +138,9 @@ describe('d.o.o.', () => {
     })
 
     it('внески члена правління — витрата фірми, тож база dobit на них менша', () => {
-      // dobit = 100 000 − 8 729,34 = 91 270,66; × 10 %.
+      // dobit = 100 000 − 9 487,08 = 90 512,92; × 10 %.
       expect(toCentString(porezPoNazivu(clanUprave(), 'porez na dobit').godisnjiIznos)).toBe(
-        '9127.07',
+        '9051.29',
       )
     })
 

@@ -1,4 +1,4 @@
-import { komorskiDoprinos, type LegalReference, pretpostavke2026, ruleset2026 } from '@hr-tax/data'
+import { komorskiDoprinos, type LegalReference, pretpostavke2027, ruleset2027 } from '@hr-tax/data'
 import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
 import type { Money } from './money.ts'
@@ -29,7 +29,7 @@ const mjesecnaOsnovicaIliPad = (doprinosi: {
   return mjesecnaOsnovica
 }
 
-const podloga2026: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+const podloga2027: Podloga = { ruleset: ruleset2027, pretpostavke: pretpostavke2027 }
 
 /**
  * Норми неповного року приходять у рушій ззовні, як і решта правил (ADR-0001).
@@ -64,14 +64,14 @@ const razdoblje = (pocetak: PocetakDjelatnosti) => razdobljeZa(pravilaIzTesta, p
 
 const mjeseci = (pocetak: PocetakDjelatnosti): number => razdoblje(pocetak).brojMjeseci
 
-const ishodZa = (primitak: string, pocetak: PocetakDjelatnosti, podloga: Podloga = podloga2026) =>
+const ishodZa = (primitak: string, pocetak: PocetakDjelatnosti, podloga: Podloga = podloga2027) =>
   izracunajPausalniObrtZaRazdoblje(eur(primitak), razdoblje(pocetak), podloga)
 
 /** Розрахунок за неповний період або виняток, якщо режим недоступний. */
 const pausal = (
   primitak: string,
   pocetak: PocetakDjelatnosti,
-  podloga: Podloga = podloga2026,
+  podloga: Podloga = podloga2027,
 ): Izracun => {
   const ishod = ishodZa(primitak, pocetak, podloga)
   if (ishod.status !== 'izracunato') {
@@ -98,7 +98,7 @@ const razredZa = (primitak: string, pocetak: PocetakDjelatnosti): number | undef
 
 /** Те саме за повний рік — річним розрахунком, якого цей модуль не чіпає. */
 const godisnjiRazredZa = (godisnjiPrimitak: Decimal): number | undefined => {
-  const ishod = izracunajPausalniObrt(eur(godisnjiPrimitak), podloga2026)
+  const ishod = izracunajPausalniObrt(eur(godisnjiPrimitak), podloga2027)
   return ishod.status === 'izracunato' ? ishod.izracun.razred?.redniBroj : undefined
 }
 
@@ -180,7 +180,7 @@ describe('неповний податковий період', () => {
 
     it('період за замовчуванням рахує так само, як відкриття в січні', () => {
       expect(
-        izracunajPausalniObrtZaRazdoblje(eur('12000'), razdobljeZa(pravilaIzTesta), podloga2026),
+        izracunajPausalniObrtZaRazdoblje(eur('12000'), razdobljeZa(pravilaIzTesta), podloga2027),
       ).toEqual(ishodZa('12000', { mjesec: 1 }))
     })
 
@@ -257,22 +257,39 @@ describe('неповний податковий період', () => {
 
     it('за повний рік межа лишається статтею з таблицею розрядів', () => {
       expect(pausal('12000', { mjesec: 1 }).razred?.izvor.article).toBe(
-        ruleset2026.pausalniObrt.razredi.source.article,
+        ruleset2027.pausalniObrt.razredi.source.article,
       )
     })
   })
 
   describe('податок і doprinosi за фактичний період', () => {
     it('рахує doprinosi за місяцями діяльності, а не за роком', () => {
-      // 797,20 € × 36,5% × 5 місяців.
+      // osnovica 0,4 × 2 166 = 866,40 € × 5 місяців = 4 332,00 €.
+      // MO I 15 % = 649,80; MO II 5 % = 216,60; ZO 16,5 % = 714,78.
       const { moPrviStup, moDrugiStup, zo, ukupnoGodisnje } = pausal('12000', {
         mjesec: 8,
       }).doprinosi
 
-      expect(toCentString(moPrviStup.godisnjiIznos)).toBe('597.90')
-      expect(toCentString(moDrugiStup.godisnjiIznos)).toBe('199.30')
-      expect(toCentString(zo.godisnjiIznos)).toBe('657.69')
-      expect(toCentString(ukupnoGodisnje)).toBe('1454.89')
+      expect(toCentString(moPrviStup.godisnjiIznos)).toBe('649.80')
+      expect(toCentString(moDrugiStup.godisnjiIznos)).toBe('216.60')
+      expect(toCentString(zo.godisnjiIznos)).toBe('714.78')
+      expect(toCentString(ukupnoGodisnje)).toBe('1581.18')
+    })
+
+    it('у рік відкриття koeficijent 0,4 для кожного розряду, а не розрядний', () => {
+      // ZoD čl. 70. st. 3.: розряд для внесків закон бере з торішнього звіту,
+      // якого в нового обрту немає. Тож навіть у сьомому розряді внески стоять
+      // на 0,4 × 2 166 = 866,40 €, тоді як річний розрахунок бере там 0,5 ×
+      // 2 166 = 1 083,00 €.
+      const zaRikVidkritja = pausal('55000', { mjesec: 1 })
+      const zaPovniRik = izracunajPausalniObrt(eur('55000'), podloga2027)
+      if (zaPovniRik.status !== 'izracunato') throw new Error('Річний розряд мав би порахуватися')
+
+      expect(zaRikVidkritja.razred?.redniBroj).toBe(7)
+      expect(toCentString(mjesecnaOsnovicaIliPad(zaRikVidkritja.doprinosi))).toBe('866.40')
+      // 866,40 × 12 × 36,5 % = 3 794,832.
+      expect(toCentString(zaRikVidkritja.doprinosi.ukupnoGodisnje)).toBe('3794.83')
+      expect(toCentString(mjesecnaOsnovicaIliPad(zaPovniRik.izracun.doprinosi))).toBe('1083.00')
     })
 
     it('не чіпає місячну osnovica: ділиться кількість місяців, а не база', () => {
@@ -280,31 +297,32 @@ describe('неповний податковий період', () => {
       // місяць osnovica мусить лишитися тією самою, що й за повний рік, —
       // інакше картка показувала б вигадану місячну суму.
       expect(toCentString(mjesecnaOsnovicaIliPad(pausal('12000', { mjesec: 8 }).doprinosi))).toBe(
-        '797.20',
+        '866.40',
       )
       expect(toCentString(mjesecnaOsnovicaIliPad(pausal('900', { mjesec: 12 }).doprinosi))).toBe(
-        '797.20',
+        '866.40',
       )
     })
 
-    it('у рік відкриття komorski doprinos ділити немає чого', () => {
-      // Єдиний обов’язковий платіж, який платить кожен `obrt` незалежно від
-      // режиму, у рік відкриття не нараховується взагалі: новий `obrt`
-      // звільнений на перші два роки. Розмірне ділення тут не потрібне — і
-      // застосувати його означало б показати суму там, де закон її не бере.
-      // Поза звільненням цей платіж ділиться не на місяці, а на 365 днів
-      // (čl. 9. Odluke), тож `razmjernoRazdoblju` до нього не прикладається.
-      expect(komorskiDoprinos({ uPrveDvijeGodine: true }).kind).toBe('not-applicable')
+    it('у рік відкриття komorski doprinos так само не ділиться на місяці', () => {
+      // Звільнення нового обрту на перші два роки скасоване: внесок бере
+      // кожен `obrt`, і в рік відкриття теж. Поза цим модулем він ділиться не
+      // на місяці, а на 365 днів (čl. 9. Odluke), тож `razmjernoRazdoblju` до
+      // нього не прикладається. 1,5 % × 600 € × 12 = 108,00 € на рік.
+      const davanje = komorskiDoprinos()
+      if (davanje.kind !== 'due') throw new Error('Внесок до палати мав би нараховуватися')
+
+      expect(toCentString(eur(davanje.godisnjiIznos))).toBe('108.00')
     })
 
     it('лишає людині primitak без податку і без внесків за той самий період', () => {
-      // 12 000,00 − 229,50 − 1 454,89.
-      expect(toCentString(pausal('12000', { mjesec: 8 }).netoZaOsobu)).toBe('10315.61')
+      // 12 000,00 − 229,50 − 1 581,18.
+      expect(toCentString(pausal('12000', { mjesec: 8 }).netoZaOsobu)).toBe('10189.32')
     })
 
     it('рахує ефективну ставку від платежів того самого періоду', () => {
-      // (229,50 + 1 454,89) / 12 000.
-      expect(pausal('12000', { mjesec: 8 }).efektivnaStopa?.toFixed(8)).toBe('0.14036583')
+      // (229,50 + 1 581,18) / 12 000 = 1 810,68 / 12 000.
+      expect(pausal('12000', { mjesec: 8 }).efektivnaStopa?.toFixed(8)).toBe('0.15089000')
     })
 
     it('зводить будь-яку річну суму до фактичного періоду', () => {
@@ -321,31 +339,59 @@ describe('неповний податковий період', () => {
   })
 
   describe('відкриття в січні', () => {
-    it.each(PRIMITCI)(
+    const PRIMITCI_DO_40K = PRIMITCI.filter((primitak) => Number(primitak) <= 40_000)
+    const PRIMITCI_PONAD_40K = PRIMITCI.filter(
+      (primitak) => Number(primitak) > 40_000 && Number(primitak) <= 60_000,
+    )
+
+    it.each(PRIMITCI_DO_40K)(
       'primitak %s дає той самий результат, що й річний розрахунок, до останнього поля',
       (primitak) => {
         // Січень — це і є повний рік. Рівність перевіряється глибоко, а не за
         // однією сумою: розійтися можуть і ставка, і джерело, і ефективна
-        // ставка, і кожна складова doprinosi.
+        // ставка, і кожна складова doprinosi. До 40 000 € koeficijent 0,4 у
+        // обох розрахунках, тож рівність повна.
         expect(ishodZa(primitak, { mjesec: 1 })).toEqual(
-          izracunajPausalniObrt(eur(primitak), podloga2026),
+          izracunajPausalniObrt(eur(primitak), podloga2027),
         )
+      },
+    )
+
+    it.each(PRIMITCI_PONAD_40K)(
+      'primitak %s збігається з річним розрахунком у розряді й податку, але не у внесках',
+      (primitak) => {
+        // Понад 40 000 € річний розрахунок бере розрядний koeficijent
+        // (0,45 / 0,5), а рік відкриття — завжди 0,4 (ZoD čl. 70. st. 3.).
+        // Розряд і податок ті самі, відрізняються лише внески.
+        const vidkritje = pausal(primitak, { mjesec: 1 })
+        const godisnji = izracunajPausalniObrt(eur(primitak), podloga2027)
+        if (godisnji.status !== 'izracunato') throw new Error('Річний розряд мав би порахуватися')
+
+        expect(vidkritje.razred?.redniBroj).toBe(godisnji.izracun.razred?.redniBroj)
+        expect(toCentString(vidkritje.ukupanPorez)).toBe(toCentString(godisnji.izracun.ukupanPorez))
+        // 866,40 × 12 × 36,5 % = 3 794,832.
+        expect(toCentString(vidkritje.doprinosi.ukupnoGodisnje)).toBe('3794.83')
+        expect(
+          vidkritje.doprinosi.ukupnoGodisnje.amount.lt(
+            godisnji.izracun.doprinosi.ukupnoGodisnje.amount,
+          ),
+        ).toBe(true)
       },
     )
 
     it('однаково відмовляє рахувати на суперечливому наборі правил', () => {
       const bezVrhaTablice: Podloga = {
         ruleset: {
-          ...ruleset2026,
+          ...ruleset2027,
           pausalniObrt: {
-            ...ruleset2026.pausalniObrt,
+            ...ruleset2027.pausalniObrt,
             razredi: {
-              ...ruleset2026.pausalniObrt.razredi,
-              value: ruleset2026.pausalniObrt.razredi.value.slice(0, -1),
+              ...ruleset2027.pausalniObrt.razredi,
+              value: ruleset2027.pausalniObrt.razredi.value.slice(0, -1),
             },
           },
         },
-        pretpostavke: pretpostavke2026,
+        pretpostavke: pretpostavke2027,
       }
 
       expect(ishodZa('55000', { mjesec: 1 }, bezVrhaTablice)).toEqual(
@@ -363,14 +409,14 @@ describe('неповний податковий період', () => {
       // 1 695 € × 1/12 = 141,25 € × 12%.
       expect(toCentString(porez.poreznaOsnovica)).toBe('141.25')
       expect(toCentString(porez.godisnjiIznos)).toBe('16.95')
-      // 797,20 € × 36,5% × 1 місяць.
-      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('290.98')
-      // 900,00 − 16,95 − 290,978.
-      expect(toCentString(netoZaOsobu)).toBe('592.07')
+      // 866,40 € × 36,5% × 1 місяць = 316,236.
+      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('316.24')
+      // 900,00 − 16,95 − 316,236 = 566,814.
+      expect(toCentString(netoZaOsobu)).toBe('566.81')
     })
 
     it('дає рівно дванадцяту частину річного платежу за тим самим розрядом', () => {
-      const godisnji = izracunajPausalniObrt(eur('11300'), podloga2026)
+      const godisnji = izracunajPausalniObrt(eur('11300'), podloga2027)
       if (godisnji.status !== 'izracunato') throw new Error('Річний розряд мав би порахуватися')
 
       // 900 € за грудень і 11 300 € за рік — обидва в першому розряді, тож
@@ -387,7 +433,7 @@ describe('неповний податковий період', () => {
       // і пояснення тут те саме — переписувати його наново означало б дати
       // двом текстам розійтися.
       expect(ishodZa('60000.01', { mjesec: 8 })).toEqual(
-        izracunajPausalniObrt(eur('60000.01'), podloga2026),
+        izracunajPausalniObrt(eur('60000.01'), podloga2027),
       )
     })
 

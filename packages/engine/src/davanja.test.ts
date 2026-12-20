@@ -1,4 +1,4 @@
-import { KOMORSKI_DOPRINOS_PRIJEDLOG } from '@hr-tax/data'
+import { KOMORSKI_DOPRINOS_U_SNAZI } from '@hr-tax/data'
 import { describe, expect, it } from 'vitest'
 import { type Djelatnost, obveznaDavanjaZa } from './davanja.ts'
 import { eur, toCentString } from './money.ts'
@@ -13,8 +13,8 @@ const UGOSTITELJSTVO: Djelatnost = {
   polozaj: { kind: 'izvan' },
 }
 
-const davanja = (djelatnost: Djelatnost | undefined, noviObrt = false) =>
-  obveznaDavanjaZa({ godisnjiPrimitak: eur(40_000), noviObrt, djelatnost, pravniOblik: 'obrt' })
+const davanja = (djelatnost: Djelatnost | undefined) =>
+  obveznaDavanjaZa({ godisnjiPrimitak: eur(40_000), djelatnost, pravniOblik: 'obrt' })
 
 const poNazivu = (popis: readonly ObveznoDavanje[], hr: string): ObveznoDavanje => {
   const davanje = popis.find((kandidat) => kandidat.naziv.hr === hr)
@@ -42,12 +42,12 @@ describe('обов’язкові платежі поза податками й 
     // Асиметрія, а не симетрія: обртницька палата бере внесок із кожного
     // обрту, а Господарська перша скупина обов'язковим платником не є.
     const zaObrt = davanja(UGOSTITELJSTVO)
-    expect(iznos(poNazivu(zaObrt, 'komorski doprinos'))).toBe('136.80')
+    // 1,5 % × 600 € × 12 = 108,00 €.
+    expect(iznos(poNazivu(zaObrt, 'komorski doprinos'))).toBe('108.00')
     expect(poNazivu(zaObrt, 'članarina HGK').status).toBe('ne-primjenjuje-se')
 
     const zaDrustvo = obveznaDavanjaZa({
       godisnjiPrimitak: eur(40_000),
-      noviObrt: false,
       djelatnost: UGOSTITELJSTVO,
       pravniOblik: 'trgovačko društvo',
     })
@@ -66,7 +66,6 @@ describe('обов’язкові платежі поза податками й 
     // питання про `NKD` і місце просто не виникає.
     const zaNajam = obveznaDavanjaZa({
       godisnjiPrimitak: eur(40_000),
-      noviObrt: false,
       djelatnost: UGOSTITELJSTVO,
       pravniOblik: 'nesamostalni rad',
     })
@@ -84,10 +83,10 @@ describe('обов’язкові платежі поза податками й 
     ])
   })
 
-  it('склад переліку не залежить ні від NKD, ні від віку обрту', () => {
+  it('склад переліку не залежить від NKD', () => {
     const nazivi = (popis: readonly ObveznoDavanje[]) => popis.map((d) => d.naziv.hr)
 
-    expect(nazivi(davanja(undefined, true))).toEqual(nazivi(davanja(UGOSTITELJSTVO)))
+    expect(nazivi(davanja(undefined))).toEqual(nazivi(davanja(UGOSTITELJSTVO)))
     expect(nazivi(davanja({ ...UGOSTITELJSTVO, nkd: '62.01' }))).toEqual(
       nazivi(davanja(UGOSTITELJSTVO)),
     )
@@ -149,15 +148,6 @@ describe('обов’язкові платежі поза податками й 
     )
   })
 
-  it('новий обрт не платить komorski doprinos — і причина називає строк звільнення', () => {
-    const davanje = poNazivu(davanja(UGOSTITELJSTVO, true), 'komorski doprinos')
-
-    expect(davanje.status).toBe('ne-primjenjuje-se')
-    if (davanje.status !== 'ne-primjenjuje-se') return
-    expect(davanje.razlog).toEqual({ kod: 'novootvoreni-obrt', oslobodenjeGodina: 2 })
-    expect(davanje.izvor.article).toBe('čl. 15.')
-  })
-
   it('застереження до нарахованого платежу переходить кодом, а не реченням', () => {
     // 65.12 закон бере не повністю, а лише в перелічених видах страхування.
     const davanje = poNazivu(davanja({ ...UGOSTITELJSTVO, nkd: '65.12' }), 'turistička članarina')
@@ -166,40 +156,34 @@ describe('обов’язкові платежі поза податками й 
     expect(davanje.napomene.map((napomena) => napomena.kod)).toEqual(['ogranicenje-nkd'])
   })
 
-  it('бере ті правила komorskog doprinosa, які їй дали, а не завжди чинні', () => {
-    const zaPrijedlog = obveznaDavanjaZa(
-      {
-        godisnjiPrimitak: eur(40_000),
-        noviObrt: false,
-        djelatnost: undefined,
-        pravniOblik: 'obrt',
-      },
-      KOMORSKI_DOPRINOS_PRIJEDLOG,
-    )
+  it('новий обрт платить komorski doprinos так само, як і давній', () => {
+    // Дворічне звільнення нового обрту скасоване (Zakon o obrtu čl. 81.):
+    // внесок від віку обрту не залежить, і причини «novootvoreni-obrt» немає.
+    const davanje = poNazivu(davanja(UGOSTITELJSTVO), 'komorski doprinos')
 
-    // 1,5 % × 600 € × 12 = 108,00 € проти чинних 136,80 €.
-    expect(iznos(poNazivu(zaPrijedlog, 'komorski doprinos'))).toBe('108.00')
-    expect(iznos(poNazivu(davanja(undefined), 'komorski doprinos'))).toBe('136.80')
+    expect(davanje.status).toBe('obračunato')
+    expect(iznos(davanje)).toBe('108.00')
   })
 
-  it('сума з проєктної стелі несе застереження, що це стеля, а не ставка', () => {
-    const zaPrijedlog = obveznaDavanjaZa(
-      {
-        godisnjiPrimitak: eur(40_000),
-        noviObrt: false,
-        djelatnost: undefined,
-        pravniOblik: 'obrt',
-      },
-      KOMORSKI_DOPRINOS_PRIJEDLOG,
+  it('бере ті правила komorskog doprinosa, які їй дали, а не завжди чинні', () => {
+    const stopa = KOMORSKI_DOPRINOS_U_SNAZI.mjesecnaStopa
+    const zaDvaPosto = obveznaDavanjaZa(
+      { godisnjiPrimitak: eur(40_000), djelatnost: undefined, pravniOblik: 'obrt' },
+      { ...KOMORSKI_DOPRINOS_U_SNAZI, mjesecnaStopa: { ...stopa, value: '2' } },
     )
-    const davanje = poNazivu(zaPrijedlog, 'komorski doprinos')
-    if (davanje.status !== 'obračunato') throw new Error('проєкт не скасовує внесок')
 
-    expect(davanje.napomene.map((napomena) => napomena.kod)).toEqual(['stopa-je-gornja-granica'])
-    // Чинна ставка — саме ставка, і застереження їй не потрібне.
-    const uSnazi = poNazivu(davanja(undefined), 'komorski doprinos')
-    if (uSnazi.status !== 'obračunato') throw new Error('чинний обрт платить')
-    expect(uSnazi.napomene).toEqual([])
+    // 2 % × 600 € × 12 = 144,00 € проти чинних 108,00 €.
+    expect(iznos(poNazivu(zaDvaPosto, 'komorski doprinos'))).toBe('144.00')
+    expect(iznos(poNazivu(davanja(undefined), 'komorski doprinos'))).toBe('108.00')
+  })
+
+  it('чинна ставка komorskog doprinosa — саме ставка, без застережень', () => {
+    // Раніше проєктна сума несла застереження «це стеля, а не ставка»; ухвалена
+    // ставка 1,5 % — остаточна, і застерігати нема про що.
+    const davanje = poNazivu(davanja(undefined), 'komorski doprinos')
+    if (davanje.status !== 'obračunato') throw new Error('обрт платить komorski doprinos')
+
+    expect(davanje.napomene).toEqual([])
   })
 
   it('кожен платіж названий хорватською з українським перекладом поруч', () => {

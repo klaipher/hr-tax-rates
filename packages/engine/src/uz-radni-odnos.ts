@@ -28,8 +28,8 @@ import type { Doprinos, Doprinosi } from './types.ts'
 export interface OsnovicaDrugeDjelatnosti {
   /**
    * Звідки взялася база: `dohodak` як різниця `primitak` і `izdatak` чи
-   * `paušalni dohodak` розряду. Від цього залежить і стаття, і те, чи діє
-   * стеля.
+   * `paušalni dohodak` розряду. Від цього залежить стаття, з якої взято базу;
+   * стеля з 2027 року однакова для обох.
    */
   readonly vrsta: 'dohodak' | 'pausalni-dohodak'
   /** Сума бази, яку режим уже порахував за своїми правилами. */
@@ -55,11 +55,12 @@ export interface DoprinosiUzRadniOdnos {
    */
   readonly godisnjaOsnovica: Money<'EUR'>
   /**
-   * Стеля бази. `undefined`, коли закон її для цієї бази не встановлює —
-   * `čl. 186. st. 5.` називає лише базу з `dohodak` і з `dobit`, а
-   * паушальну не називає.
+   * Стеля бази. До 2027 року `čl. 186. st. 5.` називав лише базу з
+   * `dohodak` і з `dobit`; NN 142/26 викреслив це обмеження, і тепер стеля
+   * стоїть і над `paušalni dohodak` — у сьомому розряді (27 000 €) вона
+   * справді спрацьовує.
    */
-  readonly gornjaGranica: GornjaGranicaOsnovice | undefined
+  readonly gornjaGranica: GornjaGranicaOsnovice
   /** MO — I. stup (пенсійне, генераційна солідарність / pay-as-you-go pillar). */
   readonly moPrviStup: Doprinos
   /**
@@ -76,7 +77,7 @@ export interface DoprinosiUzRadniOdnos {
 }
 
 /**
- * Стеля річної `osnovica` для бази з `dohodak`.
+ * Стеля річної `osnovica`.
  *
  * Береться з двох шарів: `koeficijent` із закону, `prosječna plaća` зі
  * статистики (ADR-0001). Саме тому наше число відрізняється від HOK: там
@@ -100,15 +101,14 @@ const gornjaGranicaZa = (
  * Внески обрту, який ведуть поряд із роботою за наймом.
  *
  * Приймає річну базу режиму, а не сам режим: правило однакове для паушалу
- * й для обрту на дохідок, різниться лише те, звідки база взялася і чи має
- * вона стелю.
+ * й для обрту на дохідок, різниться лише те, звідки база взялася.
  */
 export const doprinosiUzRadniOdnos = (
   osnovica: OsnovicaDrugeDjelatnosti,
   pravila: DrugaDjelatnostPravila,
   pretpostavke: Pretpostavke,
 ): DoprinosiUzRadniOdnos => {
-  // Вид бази вирішує одразу дві речі — чи діє стеля і яку статтю цитувати.
+  // Вид бази вирішує лише, яку статтю цитувати: стеля в обох однакова.
   const premaDohotku = osnovica.vrsta === 'dohodak'
 
   // Збиток базою не стає: закон бере `dohodak ostvaren u poreznom
@@ -117,12 +117,13 @@ export const doprinosiUzRadniOdnos = (
     ? zero('EUR')
     : osnovica.godisnjaOsnovica
 
-  const gornjaGranica = premaDohotku
-    ? gornjaGranicaZa(pravila.koeficijentNajviseOsnovice, pretpostavke, ostvarenaOsnovica)
-    : undefined
+  const gornjaGranica = gornjaGranicaZa(
+    pravila.koeficijentNajviseOsnovice,
+    pretpostavke,
+    ostvarenaOsnovica,
+  )
 
-  const godisnjaOsnovica =
-    gornjaGranica?.primijenjena === true ? gornjaGranica.iznos : ostvarenaOsnovica
+  const godisnjaOsnovica = gornjaGranica.primijenjena ? gornjaGranica.iznos : ostvarenaOsnovica
 
   const moPrviStup = doprinos({
     naziv: { hr: 'MO — I. stup', uk: 'пенсійне, генераційна солідарність' },

@@ -8,7 +8,7 @@ import type {
 } from '../home-country.ts'
 import {
   CHECKED_ON,
-  DERZHAVNYI_BIUDZHET_2026,
+  DERZHAVNYI_BIUDZHET_2027,
   PODATKOVYI_KODEKS,
   ZAKON_PRO_YEDYNYI_VNESOK,
 } from './references.ts'
@@ -71,10 +71,10 @@ const RULES = {
  * щороку, незалежно від правил, які на нього посилаються (ADR-0001).
  */
 const PRETPOSTAVKE = {
-  /** Мінімальна заробітна плата станом на 1 січня 2026 року, ₴/місяць. */
-  minimalnaZarplata: sourced(new Decimal(8647), {
-    ...DERZHAVNYI_BIUDZHET_2026,
-    article: 'ст. 8',
+  /** Мінімальна заробітна плата з 1 січня 2027 року, ₴/місяць; протягом року не змінюється. */
+  minimalnaZarplata: sourced(new Decimal(9546), {
+    ...DERZHAVNYI_BIUDZHET_2027,
+    article: 'ст. 7',
     checkedOn: CHECKED_ON,
   }),
 }
@@ -86,21 +86,22 @@ const KOPECKS = 2
 const round = (amount: Decimal): Decimal => amount.toDecimalPlaces(KOPECKS, Decimal.ROUND_HALF_UP)
 
 /**
- * `ЄСВ` за рік: 1 902,34 ₴ × 12 = 22 828,08 ₴.
+ * `ЄСВ` за рік: 2 100,12 ₴ × 12 = 25 201,44 ₴.
  *
  * Округлення щомісячне, а не річне, бо внесок підлягає сплаті щомісяця
  * (п. 5 ч. 1 ст. 1 закону про єдиний внесок), і рік — це сума дванадцяти
  * місячних платежів, а не одне ділення.
  *
  * Право не сплачувати `ЄСВ` за себе під час воєнного стану (п. 9-19 розд. VIII
- * того самого закону) на 2026 рік зупинено законом про держбюджет, тож внесок
+ * того самого закону) на 2027 рік знову зупинено законом про держбюджет (п. 3 прикінцевих
+ * положень), тож внесок
  * рахується без застережень.
  */
 const YESV_ANNUAL = round(PRETPOSTAVKE.minimalnaZarplata.value.times(RULES.yesv.value)).times(
   MONTHS_IN_YEAR,
 )
 
-/** Річний ліміт доходу третьої групи: 1167 × 8 647 ₴ = 10 091 049 ₴. */
+/** Річний ліміт доходу третьої групи: 1167 × 9 546 ₴ = 11 140 182 ₴. */
 const INCOME_LIMIT = PRETPOSTAVKE.minimalnaZarplata.value.times(
   RULES.limitDokhoduVMinimalnykhZarplatakh.value,
 )

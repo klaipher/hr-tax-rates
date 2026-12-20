@@ -3,12 +3,12 @@ import { assertMatchesHok } from '../hok/compare.ts'
 import type { HokCellRef } from '../hok/types.ts'
 import { hokFormula, hokRawValue } from '../hok/workbook.ts'
 import type { Sourced } from '../sourced.ts'
-import { pretpostavke2026, ruleset2026 } from './hr-2026.ts'
-import { obrtNaDohodak2026 } from './porez-na-dohodak.ts'
+import { pretpostavke2027, ruleset2027 } from './hr-2027.ts'
+import { obrtNaDohodak2027 } from './porez-na-dohodak.ts'
 
-const { porez, doprinosi } = obrtNaDohodak2026
+const { porez, doprinosi } = obrtNaDohodak2027
 const { osobniOdbitak, progresija, nepriznatiIzdaci } = porez
-const { pausalniObrt } = ruleset2026
+const { pausalniObrt } = ruleset2027
 
 /** Кожне юридичне число модуля разом зі своєю назвою — для обходу джерел. */
 const pravniBrojevi: readonly (readonly [string, Sourced<unknown>])[] = [
@@ -21,7 +21,7 @@ const pravniBrojevi: readonly (readonly [string, Sourced<unknown>])[] = [
   ['koeficijentOsnovice', doprinosi.koeficijent],
 ]
 
-const SCENARIO = 'in-force-2026' as const
+const SCENARIO = 'announced-2027' as const
 const UNOS = 'PRVO UNESITE PODATKE'
 const PREGLED = 'PREGLED MOGUĆNOSTI '
 
@@ -37,7 +37,7 @@ const redakOdbitka = (redak: number, natpis: string): string => {
   return `I${redak}`
 }
 
-describe('правила obrt na dohodak 2026', () => {
+describe('правила obrt na dohodak 2027', () => {
   describe('osobni odbitak', () => {
     it('основний розмір збігається з таблицею HOK', () => {
       assertMatchesHok({
@@ -131,25 +131,31 @@ describe('правила obrt na dohodak 2026', () => {
   })
 
   describe('osnovica doprinosa', () => {
-    it('коефіцієнт із двома шарами дає суму, яку друкує Naredba', () => {
-      // Naredba o iznosima osnovica za obračun doprinosa za obvezna osiguranja
-      // za 2026. godinu (NN 150/25), čl. 6, шифра 0101 «djelatnost obrta –
-      // utvrđuje dohodak od samostalne djelatnosti»: 1 295,45 €. Числа ми не
-      // зберігаємо — воно має вийти саме, з prosječna plaća та koeficijent.
-      const osnovica = pretpostavke2026.prosjecnaPlaca.value.times(doprinosi.koeficijent.value)
+    it('коефіцієнт із двома шарами дає 1 407,90 € — prosječna plaća 2 166 € × 0,65', () => {
+      // Числа ми не зберігаємо — воно має вийти саме, з prosječna plaća
+      // (NN 136/26) та koeficijent (ZoD čl. 21. st. 2.).
+      // 2166 × 0,65 = 1 407,90.
+      const osnovica = pretpostavke2027.prosjecnaPlaca.value.times(doprinosi.koeficijent.value)
 
-      expect(osnovica.toFixed(2)).toBe('1295.45')
+      expect(osnovica.toFixed(2)).toBe('1407.90')
     })
 
-    it('та сама osnovica стоїть у формулі HOK', () => {
-      expect(hokFormula({ scenario: SCENARIO, sheet: PREGLED, cell: 'B5' })).toContain('1295.45')
+    it('формула HOK має той самий koeficijent, але від власного прогнозу 2 180', () => {
+      // HOK рахує від прогнозної плати 2 180 (не від опублікованої 2 166), тож
+      // його osnovica 1 417,00 ≠ нашої 1 407,90. Збігається саме koeficijent.
+      expect(hokFormula({ scenario: SCENARIO, sheet: PREGLED, cell: 'B5' })).toContain('2180*0.65')
     })
 
-    it('коефіцієнт вищий за паушальний — режим коштує дорожче', () => {
-      // Не «0,65 більше за 0,4»: паушальне число береться з набору правил, а
-      // не переписується сюди вдруге. Порівняння лишається правдивим і тоді,
-      // коли законодавець зрушить будь-яке з двох.
-      expect(doprinosi.koeficijent.value.greaterThan(pausalniObrt.koeficijent.value)).toBe(true)
+    it('коефіцієнт вищий за кожен паушальний — режим коштує дорожче', () => {
+      // Не «0,65 більше за 0,5»: паушальні числа беруться з набору правил, а
+      // не переписуються сюди вдруге. Порівняння лишається правдивим і тоді,
+      // коли законодавець зрушить будь-яке з них.
+      for (const razred of pausalniObrt.razredi.value) {
+        expect(doprinosi.koeficijent.value.greaterThan(razred.koeficijent.value)).toBe(true)
+      }
+      expect(doprinosi.koeficijent.value.greaterThan(pausalniObrt.koeficijentBezPoSd.value)).toBe(
+        true,
+      )
     })
   })
 

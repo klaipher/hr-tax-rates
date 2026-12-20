@@ -14,7 +14,6 @@ type SourcedDecimal = Ruleset['doprinosi']['stopaZo']
  */
 export type StavkaId =
   | 'razredi'
-  | 'priznati-izdatak'
   | 'stopa-pausalnog-poreza'
   | 'koeficijent'
   | 'prag-primitka'
@@ -26,6 +25,7 @@ export type StavkaId =
 export interface RazredRedak {
   readonly redniBroj: number
   readonly gornjaGranica: string
+  readonly priznatiIzdatak: string
   readonly godisnjiPausalniDohodak: string
 }
 
@@ -44,8 +44,9 @@ export interface Broj extends StavkaBase {
 /**
  * Таблиця розрядів: багато чисел з одним джерелом на всю таблицю.
  *
- * Джерело справді одне: таблиця і є вмістом однієї статті, окремий `razred`
- * власного посилання не має.
+ * Джерело справді одне: межа, `priznati izdatak` і `paušalni dohodak` стоять
+ * в одному рядку однієї статті. `koeficijent` з того самого рядка сюди не
+ * входить — його друкує інший закон, і він показується окремо під своїм.
  */
 export interface Tablica extends StavkaBase {
   readonly vrsta: 'tablica'
@@ -76,12 +77,38 @@ const postotak = (id: StavkaId, sourced: SourcedDecimal): Broj =>
 const iznos = (id: StavkaId, sourced: SourcedDecimal): Broj =>
   broj(id, sourced, formatEur(eur(sourced.value)))
 
+/** Множник, а не відсоток: 0,4 — частка `prosječna plaća`, а не ставка від чогось. */
+const formatMnozitelj = (vrijednost: SourcedDecimal['value']): string =>
+  vrijednost.toString().replace('.', ',')
+
 /**
- * `koeficijent` показується множником, а не відсотком: 0,4 — це частка
- * `prosječna plaća`, з якої виходить `osnovica`, а не ставка від чогось.
+ * `koeficijent` усіх розрядів одним числом на сторінці джерел.
+ *
+ * Закон прив'язує його до розряду, але більшість розрядів ділить те саме
+ * значення. Тому розряди з однаковим коефіцієнтом зливаються в проміжок —
+ * «0,4 (1.–5.)», — а не повторюються сім разів поспіль.
  */
-const mnozitelj = (id: StavkaId, sourced: SourcedDecimal): Broj =>
-  broj(id, sourced, sourced.value.toString().replace('.', ','))
+const koeficijentiRazreda = (razredi: Ruleset['pausalniObrt']['razredi']): Broj => {
+  const prvi = razredi.value[0]
+  if (prvi === undefined) throw new Error('Таблиця розрядів порожня')
+
+  const skupine: { od: number; do: number; vrijednost: string }[] = []
+  for (const razred of razredi.value) {
+    const vrijednost = formatMnozitelj(razred.koeficijent.value)
+    const zadnja = skupine.at(-1)
+    if (zadnja?.vrijednost === vrijednost) zadnja.do = razred.redniBroj
+    else skupine.push({ od: razred.redniBroj, do: razred.redniBroj, vrijednost })
+  }
+
+  return {
+    vrsta: 'broj',
+    id: 'koeficijent',
+    vrijednost: skupine
+      .map((s) => `${s.vrijednost} (${s.od === s.do ? `${s.od}.` : `${s.od}.–${s.do}.`})`)
+      .join(' · '),
+    izvor: prvi.koeficijent.source,
+  }
+}
 
 /**
  * Усі юридичні числа `ruleset` разом зі своїми джерелами — у тому порядку, у
@@ -102,12 +129,12 @@ export const pravneStavke = (ruleset: Ruleset): readonly Stavka[] => {
       redci: pausalniObrt.razredi.value.map((razred) => ({
         redniBroj: razred.redniBroj,
         gornjaGranica: formatEur(eur(razred.gornjaGranica)),
+        priznatiIzdatak: formatPostotak(razred.priznatiIzdatak.value),
         godisnjiPausalniDohodak: formatEur(eur(razred.godisnjiPausalniDohodak)),
       })),
     },
-    postotak('priznati-izdatak', pausalniObrt.priznatiIzdatak),
     postotak('stopa-pausalnog-poreza', pausalniObrt.stopaPoreza),
-    mnozitelj('koeficijent', pausalniObrt.koeficijent),
+    koeficijentiRazreda(pausalniObrt.razredi),
     iznos('prag-primitka', pausalniObrt.pragPrimitka),
     postotak('stopa-mo-prvi-stup', doprinosi.stopaMoPrviStup),
     postotak('stopa-mo-drugi-stup', doprinosi.stopaMoDrugiStup),

@@ -61,11 +61,6 @@ export interface UnosUsporedbe extends Unos {
   /** Чи ведеться обрт паралельно з роботою за наймом. */
   readonly uzRadniOdnos?: boolean | undefined
   /**
-   * Чи обрт відкрито менш ніж два роки тому: `čl. 15.` Odluke звільняє
-   * новий `obrt` від `komorski doprinos` на перші два роки.
-   */
-  readonly noviObrt?: boolean | undefined
-  /**
    * `NKD` і місце діяльності — від них залежать `turistička članarina` і
    * `spomenička renta`. Не задано — застосовність обох невизначена, і вони
    * так і кажуть замість того, щоб зникнути з переліку.
@@ -263,7 +258,6 @@ const uskladi = (
   const obveznaDavanja = obveznaDavanjaZa(
     {
       godisnjiPrimitak: unos.godisnjiPrimitak,
-      noviObrt: unos.noviObrt === true,
       djelatnost: unos.djelatnost,
       pravniOblik,
     },

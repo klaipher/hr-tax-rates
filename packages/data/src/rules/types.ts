@@ -23,32 +23,45 @@ export interface Razred {
    * фактичного `izdatak`, ні від того, де всередині розряду лежить `primitak`.
    */
   readonly godisnjiPausalniDohodak: Decimal
+  /**
+   * `priznati izdatak` (визнані видатки / deemed expense ratio) — частка
+   * `gornja granica razreda`, яку закон вважає видатками без доказів.
+   *
+   * Живе в рядку, а не поруч із таблицею: з 2027 року закон друкує її для
+   * кожного розряду окремо (85 % до 40 000 €, далі 70 % і 55 %). Саме вона
+   * пояснює, звідки взявся `godisnjiPausalniDohodak`, і тест перевіряє, що
+   * переписані з акта числа між собою сходяться.
+   */
+  readonly priznatiIzdatak: Sourced<Decimal>
+  /**
+   * `koeficijent` (коефіцієнт / contribution coefficient) — множник до
+   * `prosječna plaća`, з якого виходить місячна `osnovica` `doprinosi`.
+   *
+   * Теж у рядку: з 2027 року `Zakon o doprinosima` прив'язує його до розряду
+   * паушалу. Джерело інше, ніж у таблиці, — це вже інший закон, — тому
+   * кожен коефіцієнт несе власне посилання (ADR-0002).
+   */
+  readonly koeficijent: Sourced<Decimal>
 }
 
 /** Правила `paušalni obrt` (паушальний обрт / lump-sum sole trader). */
 export interface PausalniObrtPravila {
   /**
-   * Таблиця розрядів. Джерело одне на всю таблицю, бо таблиця і є вмістом
-   * однієї статті — окремий `razred` власного джерела не має.
+   * Таблиця розрядів. Джерело таблиці одне — стаття, що її друкує; числа в
+   * рядках, які приходять з інших статей чи законів, несуть власне.
    */
   readonly razredi: Sourced<readonly Razred[]>
-  /**
-   * `priznati izdatak` (визнані видатки / deemed expense ratio) — частка
-   * `gornja granica razreda`, яку акт вважає видатками без доказів.
-   * Зберігається окремо, хоча таблиця вже друкує результат: саме ця частка
-   * пояснює, звідки взявся `paušalni dohodak`, і саме її змінює законопроєкт.
-   */
-  readonly priznatiIzdatak: Sourced<Decimal>
   /**
    * Ставка `paušalni porez` (паушальний податок / lump-sum tax) на
    * `paušalni dohodak`. Встановлена законом і не варіюється за містом.
    */
   readonly stopaPoreza: Sourced<Decimal>
   /**
-   * `koeficijent` (коефіцієнт / contribution coefficient) — множник до
-   * `prosječna plaća`, з якого виходить місячна `osnovica` паушального обрту.
+   * `koeficijent` обрту, у якого за попередній рік немає звіту PO-SD, —
+   * тобто щойно відкритого. Закон бере розряд для внесків з торішнього
+   * `primitak`, і без торішнього звіту розряду немає: тоді найнижчий.
    */
-  readonly koeficijent: Sourced<Decimal>
+  readonly koeficijentBezPoSd: Sourced<Decimal>
   /**
    * Річний `primitak`, понад який паушал недоступний. Це той самий поріг, за
    * яким починається обов'язковий `PDV`.

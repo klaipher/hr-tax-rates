@@ -1,4 +1,4 @@
-import { ruleset2026 } from '@hr-tax/data'
+import { ruleset2027 } from '@hr-tax/data'
 import { describe, expect, it } from 'vitest'
 // Тести працюють з публічним входом каталогу — тим самим, який бере застосунок.
 import { grupirajPoAktu, pravneStavke, type Stavka, type StavkaId } from './index.ts'
@@ -36,16 +36,15 @@ const prebrojIzvore = (vrijednost: unknown): number => {
 }
 
 describe('юридичні числа набору правил', () => {
-  const stavke = pravneStavke(ruleset2026)
+  const stavke = pravneStavke(ruleset2027)
 
   it('не пропускає жодного числа з джерелом, яке є в наборі правил', () => {
-    expect(stavke).toHaveLength(prebrojIzvore(ruleset2026))
+    expect(stavke).toHaveLength(prebrojIzvore(ruleset2027))
   })
 
   it('перелічує всі числа в порядку набору правил', () => {
     expect(stavke.map(({ id }) => id)).toEqual([
       'razredi',
-      'priznati-izdatak',
       'stopa-pausalnog-poreza',
       'koeficijent',
       'prag-primitka',
@@ -66,8 +65,12 @@ describe('юридичні числа набору правил', () => {
   })
 
   it('цитує джерело того самого набору правил, а не власну копію', () => {
-    const izdatak = stavke.find(({ id }) => id === 'priznati-izdatak')
-    expect(izdatak?.izvor).toBe(ruleset2026.pausalniObrt.priznatiIzdatak.source)
+    // Таблиця розрядів несе джерело самих розрядів; `koeficijent` — джерело
+    // першого розряду, бо всі розряди групуються одним числом.
+    const razredi = stavke.find(({ id }) => id === 'razredi')
+    const koeficijent = stavke.find(({ id }) => id === 'koeficijent')
+    expect(razredi?.izvor).toBe(ruleset2027.pausalniObrt.razredi.source)
+    expect(koeficijent?.izvor).toBe(ruleset2027.pausalniObrt.razredi.value[0]?.koeficijent.source)
   })
 
   it('показує ставки відсотком, поріг — сумою, коефіцієнт — множником', () => {
@@ -76,11 +79,11 @@ describe('юридичні числа набору правил', () => {
     )
 
     expect(vrijednosti.get('stopa-pausalnog-poreza')).toBe('12 %')
-    expect(vrijednosti.get('priznati-izdatak')).toBe('85 %')
     expect(vrijednosti.get('stopa-zo')).toBe('16,5 %')
     expect(vrijednosti.get('prag-primitka')).toBe('60 000,00 €')
     // Коефіцієнт — частка prosječna plaća, а не ставка від чогось: 0,4, не 40 %.
-    expect(vrijednosti.get('koeficijent')).toBe('0,4')
+    // Розряди з різним коефіцієнтом згруповані в один рядок.
+    expect(vrijednosti.get('koeficijent')).toBe('0,4 (1.–5.) · 0,45 (6.) · 0,5 (7.)')
   })
 
   it('віддає таблицю розрядів рядками, готовими до показу', () => {
@@ -93,25 +96,34 @@ describe('юридичні числа набору правил', () => {
     expect(razredi.redci[0]).toEqual({
       redniBroj: 1,
       gornjaGranica: '11 300,00 €',
+      priznatiIzdatak: '85 %',
       godisnjiPausalniDohodak: '1 695,00 €',
     })
+    // Priznati izdatak тепер колонка таблиці: 85 % ×5, далі 70 % і 55 %.
+    expect(razredi.redci.map(({ priznatiIzdatak }) => priznatiIzdatak)).toEqual([
+      '85 %',
+      '85 %',
+      '85 %',
+      '85 %',
+      '85 %',
+      '70 %',
+      '55 %',
+    ])
     expect(razredi.redci.at(-1)?.gornjaGranica).toBe('60 000,00 €')
   })
 })
 
 describe('групування чисел за актом', () => {
   it('зводить числа одного акта в одну групу, зберігаючи порядок появи', () => {
-    const skupine = grupirajPoAktu(pravneStavke(ruleset2026))
+    const skupine = grupirajPoAktu(pravneStavke(ruleset2027))
 
     expect(skupine.map(({ act }) => act)).toEqual([
-      'Pravilnik o paušalnom oporezivanju samostalnih djelatnosti',
       'Zakon o porezu na dohodak',
       'Zakon o doprinosima',
       'Zakon o porezu na dodanu vrijednost',
     ])
     expect(skupine.map(({ stavke }) => stavke.map(({ id }) => id))).toEqual([
-      ['razredi', 'priznati-izdatak'],
-      ['stopa-pausalnog-poreza'],
+      ['razredi', 'stopa-pausalnog-poreza'],
       ['koeficijent', 'stopa-mo-prvi-stup', 'stopa-mo-drugi-stup', 'stopa-zo'],
       ['prag-primitka'],
     ])

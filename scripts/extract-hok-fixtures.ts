@@ -21,10 +21,6 @@ const repoRoot = join(here, '..')
 
 const SOURCES = [
   {
-    scenario: 'in-force-2026',
-    file: 'Kalkulator_DOBRO JE BITI OBRTNIK 2026..xlsx',
-  },
-  {
     scenario: 'announced-2027',
     file: 'Kalkulator_DOBRO_JE_BITI_OBRTNIK_2027_prema_najavljenim_mjerama.xlsx',
   },

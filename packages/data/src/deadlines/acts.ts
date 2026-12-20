@@ -61,7 +61,7 @@ export const ZAKON_O_POREZU_NA_DOBIT = {
   jurisdiction: 'HR',
   act: 'Zakon o porezu na dobit',
   gazette:
-    'NN 177/04, 90/05, 57/06, 146/08, 80/10, 22/12, 148/13, 143/14, 50/16, 115/16, 106/18, 121/19, 32/20, 138/20, 114/22, 114/23, 151/25',
+    'NN 177/04, 90/05, 57/06, 146/08, 80/10, 22/12, 148/13, 143/14, 50/16, 115/16, 106/18, 121/19, 32/20, 138/20, 114/22, 114/23, 151/25, 142/26',
   url: 'https://www.zakon.hr/z/99/Zakon-o-porezu-na-dobit',
   status: 'in-force',
 } as const

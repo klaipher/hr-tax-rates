@@ -62,18 +62,11 @@ export interface StanjeForme {
   readonly sPotpunimInvaliditetom: number
   /** Щабель `olakšica za mlade`, а не сам вік: закон питає саме щабель. */
   readonly olaksicaMladih: 'nema' | 'do-25' | 'do-30'
-  readonly noviObrt: boolean
   /** Середня bruto plaća за повний попередній рік — поріг `EU plava karta`. */
   readonly prosjecnaPlacaPrethodneGodine: number
 }
 
-/**
- * Початковий стан.
- *
- * `noviObrt` увімкнений: людина, яка щойно приїхала за «блакитною карткою» й
- * відкрила обрт, у перших двох роках і є. Хто в них не потрапляє, знімає
- * галочку — і бачить, як з'являються 136,80 €.
- */
+/** Початковий стан. */
 export const POCETNO_STANJE: StanjeForme = {
   godisnjaBrutoPlaca: 38_400,
   godisnjiPrimitakObrta: 20_000,
@@ -83,7 +76,6 @@ export const POCETNO_STANJE: StanjeForme = {
   sInvaliditetom: 0,
   sPotpunimInvaliditetom: 0,
   olaksicaMladih: 'nema',
-  noviObrt: true,
   prosjecnaPlacaPrethodneGodine:
     PODLOGA.pretpostavke.prosjecnaPlacaPrethodneGodine?.value.toNumber() ?? 0,
 }
@@ -310,24 +302,6 @@ export const Forma = ({
     />
 
     <h2 className="forma__podnaslov">Обрт і статистика</h2>
-
-    <p className="polje polje--potvrda">
-      <label>
-        <input
-          type="checkbox"
-          checked={stanje.noviObrt}
-          onChange={(dogadaj) => {
-            promijeni({ noviObrt: dogadaj.currentTarget.checked })
-          }}
-        />
-        <span>Обрт молодший за два роки</span>
-        <span className="prijevod">
-          перші два роки від першого впису в Obrtni registar звільнені від komorski doprinos (
-          {PODLOGA.komorskiDoprinos.oslobodenjeGodina.source.article}). З третього року він
-          з'являється цілком — переходу немає.
-        </span>
-      </label>
-    </p>
 
     <Broj
       jedinica="€ на місяць"

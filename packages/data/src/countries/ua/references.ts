@@ -7,7 +7,7 @@
  */
 
 /** Дата, коли числа звірені з текстами актів. */
-export const CHECKED_ON = '2026-08-04' as const
+export const CHECKED_ON = '2026-12-20' as const
 
 export const PODATKOVYI_KODEKS = {
   jurisdiction: 'UA',
@@ -25,10 +25,17 @@ export const ZAKON_PRO_YEDYNYI_VNESOK = {
   status: 'in-force',
 } as const
 
-export const DERZHAVNYI_BIUDZHET_2026 = {
+/**
+ * Закон про бюджет на 2027 рік ухвалено (№ 5119-IX, текст підписав Голова
+ * Верховної Ради 10.12.2026) і 17.12.2026 направлено на підпис Президенту, але
+ * ще не опубліковано. Тому `draft`: числа з ухваленого тексту, проте чинними
+ * вони стануть лише після підпису й оприлюднення. Коли закон з'явиться на
+ * zakon.rada.gov.ua — замінити `gazette`, `url` і статус.
+ */
+export const DERZHAVNYI_BIUDZHET_2027 = {
   jurisdiction: 'UA',
-  act: 'Закон України «Про Державний бюджет України на 2026 рік»',
-  gazette: 'Голос України від 12.12.2025 № 239; ВВР, 2026, №№ 7-9, ст. 14',
-  url: 'https://zakon.rada.gov.ua/laws/show/4695-20',
-  status: 'in-force',
+  act: 'Закон України «Про Державний бюджет України на 2027 рік»',
+  gazette: '№ 5119-IX від 10.12.2026 (законопроєкт № 16000), не оприлюднено',
+  url: 'https://itd.rada.gov.ua/billinfo/Bills/Card/70773',
+  status: 'draft',
 } as const

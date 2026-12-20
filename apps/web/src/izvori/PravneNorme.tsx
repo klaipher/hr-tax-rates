@@ -7,7 +7,7 @@ import { tekst } from './tekst.ts'
  * Таблиця розрядів.
  *
  * Звичайна `<table>` з `<caption>` і заголовками рядків та стовпців, а не
- * сітка з `<div>`: розряд, межа й паушальний дохід — це справді таблиця, і
+ * сітка з `<div>`: розряд, межа, визнані видатки й паушальний дохід — це справді таблиця, і
  * зчитувач екрана має читати клітинку разом із її заголовком.
  */
 const RazrediTablica = ({ redci }: { readonly redci: readonly RazredRedak[] }) => (
@@ -18,6 +18,7 @@ const RazrediTablica = ({ redci }: { readonly redci: readonly RazredRedak[] }) =
         <tr>
           <th scope="col">{tekst.razredi.redniBroj}</th>
           <th scope="col">{tekst.razredi.gornjaGranica}</th>
+          <th scope="col">{tekst.razredi.priznatiIzdatak}</th>
           <th scope="col">{tekst.razredi.pausalniDohodak}</th>
         </tr>
       </thead>
@@ -26,6 +27,7 @@ const RazrediTablica = ({ redci }: { readonly redci: readonly RazredRedak[] }) =
           <tr key={redak.redniBroj}>
             <th scope="row">{redak.redniBroj}</th>
             <td>{redak.gornjaGranica}</td>
+            <td>{redak.priznatiIzdatak}</td>
             <td>{redak.godisnjiPausalniDohodak}</td>
           </tr>
         ))}

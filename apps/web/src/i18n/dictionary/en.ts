@@ -116,7 +116,7 @@ export const en: Dictionary = {
     placaVlasnikaPrijevod: 'empty — the statutory floor is used',
     neoporeziviPrimici: 'Non-taxable payments, € per year',
     neoporeziviPrimiciPrijevod:
-      'empty — nothing agreed. 2026 caps: performance award 1,200, occasional awards 700, meals ' +
+      'empty — nothing agreed. Caps in force: performance award 1,200, occasional awards 700, meals ' +
       '1,200 flat or 1,800 documented, holiday services 400, supplementary health cover 500, ' +
       'remote work 70 monthly, gift to a child 140, commuting at actual cost',
     prvoZaposlenje: 'First-ever permanent employment',
@@ -133,8 +133,6 @@ export const en: Dictionary = {
     pocetak: 'Month the obrt opened',
     pocetakPrijevod: 'in the opening year the razred boundaries scale proportionally',
     punaGodina: 'full year',
-    noviObrt: 'The obrt opened less than two years ago',
-    noviObrtPrijevod: 'no komorski doprinos is charged for the first two years',
     rucneStope: 'Enter the porez na dohodak rates by hand',
     rucneStopePrijevod: 'for when the directory is stale or the unit changed its odluka mid-year',
     nizaStopa: 'niža stopa, %',
@@ -221,9 +219,6 @@ export const en: Dictionary = {
     nedostupno: 'unavailable',
 
     davanjaRazlozi: {
-      'novootvoreni-obrt': (godina: string) =>
-        `A newly opened obrt is exempt for its first ${godina} years. Only the first entry in ` +
-        'the Obrtni registar grants the exemption — a reopened obrt pays from day one.',
       'djelatnost-izvan-popisa': (nkd: string) =>
         `NKD ${nkd} is not in the list of activities that give rise to this levy.`,
       'izvan-podrucja-turisticke-zajednice':
@@ -260,9 +255,6 @@ export const en: Dictionary = {
       'ogranicenje-nkd': (nkd: string, ogranicenje: string) =>
         `The law does not take NKD ${nkd} whole, only the part reading “${ogranicenje}”. The ` +
         'amount assumes the obrt’s activity falls within it.',
-      'stopa-je-gornja-granica': (stopa: string) =>
-        `${stopa}% is the statutory ceiling, not an adopted rate: read the amount as a maximum ` +
-        'until HOK adopts a new Odluka within those bounds.',
       'stopu-utvrduje-jedinica':
         'The amount per m² is set by the odluka of the city, the municipality or the City of ' +
         'Zagreb — the law fixes only the range, so the sum depends on the exact place.',
@@ -339,9 +331,9 @@ export const en: Dictionary = {
       `${doGranice} of annual primitak left before the ${granica} boundary.`,
     skok: (ukupno: string, porez: string, doprinosi: string) =>
       `One euro past it costs ${ukupno} a year: ${porez} of tax and ${doprinosi} of contributions.`,
-    retroaktivno: (mjeseci: string) =>
-      `Contributions are recomputed ${mjeseci} months back. The koeficijent depends on the ` +
-      'razred, so crossing the boundary in December rewrites the whole year, not December.',
+    odSljedeceGodine:
+      'Contributions rise from next year, not this one: the koeficijent is taken from the PO-SD ' +
+      'for the year in which the boundary was crossed. Months already paid are not recomputed.',
     krajRezima: 'Past this boundary the paušalni regime does not exist at all — books follow.',
   },
 
@@ -405,12 +397,10 @@ export const en: Dictionary = {
     godina: (godina: string) => `The rules are those in force for ${godina}.`,
     objasnjenje:
       'Contributions are computed from this figure: osnovica (the contribution base) = ' +
-      'prosječna plaća × koeficijent, ' +
-      'then 36.5% of that. The law does not set it, it only refers to it, so it sits in a layer ' +
-      'separate from the rules — the scenario switch leaves it alone. It is also why the two ' +
-      'official 2027 calculations differ on contributions while agreeing on the rates: the ' +
-      'bill’s impact assessment works from the current 1 993 €, the HOK calculator from a ' +
-      'forecast 2 180 €.',
+      'prosječna plaća × the bracket’s koeficijent, then 36.5% of that. The law does not set ' +
+      'it, it only refers to it: it is the average gross salary for January–August of the ' +
+      'previous year, published by the statistics office. So it sits in a layer separate from ' +
+      'the rules and can be changed — for instance, to estimate next year under the same rules.',
     placaPrijevod:
       'the average monthly gross salary the law derives the osnovica from — the base everyone’s ' +
       'contributions are charged on',
@@ -509,27 +499,6 @@ export const en: Dictionary = {
     razlika: (godina: string) =>
       `The year-end settlement only falls due in ${godina}. In a steady state it is zero — ` +
       'an amount appears when the actual result diverges from the advances.',
-  },
-  scenarij: {
-    detaljiNaslov: 'What the package actually changes',
-    naslov: 'Rule set',
-    'na-snazi': 'law in force',
-    najava: 'announced changes',
-    prognoza:
-      'The announced changes are not enacted yet. The 2027 prosječna plaća does not exist ' +
-      'physically — it is published from January–August 2026 data — so the contribution ' +
-      'figures here are a forecast, not a calculation.',
-    samoPausal:
-      'The package touches one card out of six — the flat-rate obrt, and within it only the ' +
-      'top two brackets, from €40,000. Every other regime is untouched. The one exception is ' +
-      'the statutory cap on the chamber contribution: it drops for every obrt at any primitak.',
-    delta: (iznos: string) =>
-      `paušalni obrt: ${iznos} a year against the law in force. The other five cards do not ` +
-      'move. The chamber-contribution change is not included here — it is the same across the ' +
-      'whole range and shows as its own row on the card.',
-    bezRazlike:
-      'No card changes: at this primitak the package touches nothing — it is below €40,000. ' +
-      'The chamber-contribution row on the obrt card differs anyway.',
   },
   izvor: {
     provjereno: (datum: string) => `checked on ${datum}`,

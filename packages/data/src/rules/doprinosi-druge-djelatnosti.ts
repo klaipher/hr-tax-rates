@@ -23,7 +23,7 @@ import { type Sourced, sourced } from '../sourced.ts'
  * податок.
  */
 
-const CHECKED_ON = '2026-08-04' as const
+const CHECKED_ON = '2026-12-20' as const
 
 /**
  * Ставки й стеля внесків другої діяльності.
@@ -43,9 +43,11 @@ export interface DrugaDjelatnostPravila {
    * `koeficijent` стелі річної `osnovica`:
    * `prosječna plaća × koeficijent × broj mjeseci`.
    *
-   * Стеля стосується лише бази з `dohodak` і `dobit` (`čl. 185. st. 1.` і
-   * `st. 2.`). Для паушалу її немає — і не потрібно: `paušalni dohodak`
-   * найвищого розряду вдвічі менший за стелю, тож вона ніколи не спрацює.
+   * До 2027 року стеля стосувалася лише бази з `dohodak` і `dobit`
+   * (`čl. 185. st. 1.` і `st. 2.`). NN 142/26 викреслив слова «stavaka 1.
+   * i 2.», і тепер вона стоїть над будь-якою базою з `čl. 185.` — разом із
+   * `paušalni dohodak`. Це не формальність: сьомий розряд дає 27 000 €
+   * паушального доходу, а стеля на 2027 рік — 16 894,80 €.
    */
   readonly koeficijentNajviseOsnovice: Sourced<Decimal>
   /**
@@ -66,8 +68,8 @@ export interface IzvorOsnoviceDrugeDjelatnosti {
   readonly pausalniDohodak: LegalReference
 }
 
-/** Чинні правила другої діяльності на 2026 рік. */
-export const drugaDjelatnost2026: DrugaDjelatnostPravila = {
+/** Чинні правила другої діяльності на 2027 рік. */
+export const drugaDjelatnost2027: DrugaDjelatnostPravila = {
   // «Iznimno od odredbe stavka 1. točke 1.… za osobu koja je osiguranik i
   // mirovinskog osiguranja na temelju individualne kapitalizirane štednje
   // obračunava se po stopi od 7,5%». Хто не в II. stup, платить усі 10%
@@ -87,9 +89,9 @@ export const drugaDjelatnost2026: DrugaDjelatnostPravila = {
     article: 'čl. 14. st. 2.',
     checkedOn: CHECKED_ON,
   }),
-  // Naredba o iznosima osnovica za 2026. (NN 150/25, čl. 12.) друкує за цим
-  // коефіцієнтом 15 545,40 € на рік. Зберігається множник, а не сума: сума
-  // тримається на `prosječna plaća`, яку публікує статистика (ADR-0001).
+  // На 2027 рік за цим коефіцієнтом виходить 2 166 € × 0,65 × 12 = 16 894,80 €.
+  // Зберігається множник, а не сума: сума тримається на `prosječna plaća`,
+  // яку публікує статистика (ADR-0001).
   koeficijentNajviseOsnovice: sourced(new Decimal('0.65'), {
     ...ZAKON_O_DOPRINOSIMA,
     article: 'čl. 186. st. 5.',

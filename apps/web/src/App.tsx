@@ -1,15 +1,13 @@
 import {
   imaUmanjenjeZaPodrucje,
   jedinicaBySifra,
-  KOMORSKI_DOPRINOS_PRIJEDLOG,
   prosjecnaPlacaZa,
   resolveStope,
-  rulesetNajave2027,
   sProsjecnomPlacom,
   uGranicama,
   ZADANA_PROSJECNA_PLACA,
 } from '@hr-tax/data'
-import type { Money, PodlogaUsporedbe, UnosUsporedbe } from '@hr-tax/engine'
+import type { PodlogaUsporedbe, UnosUsporedbe } from '@hr-tax/engine'
 import { eur, usporediRezime } from '@hr-tax/engine'
 import { useMemo, useState } from 'react'
 import { djelatnostIzForme, Forma, izdaciIzForme, POCETNO_STANJE } from './Forma.tsx'
@@ -21,45 +19,11 @@ import { Izvori } from './izvori/index.ts'
 import { Kalendar } from './Kalendar.tsx'
 import { Obriv } from './Obriv.tsx'
 import { Pdv } from './Pdv.tsx'
-import { Pojasnjenje } from './Pojasnjenje.tsx'
 import { ProsjecnaPlaca } from './ProsjecnaPlaca.tsx'
 import { PODLOGA } from './podloga.ts'
 import { RezimKartica } from './RezimKartica.tsx'
 import { RidnaKrajina } from './RidnaKrajina.tsx'
 import { TablicaRazreda } from './TablicaRazreda.tsx'
-
-/**
- * Два сценарії на графіку: чинний закон і заплановані зміни.
- *
- * `podlogaZa` — функція, а не готова `Podloga`, бо в проєкті `priznati
- * izdatak` і `koeficijent` різні по розрядах, а тип правил тримає по одному
- * скаляру, як і чинний закон. Розряд вибирається з `primitak` — так само, як
- * його вибирає рушій.
- *
- * Жоден зі сценаріїв не чіпає `pretpostavke`: перемикач міняє закон, а
- * `prosječna plaća` має власне поле. Доти, доки вона їхала разом із правилами,
- * перемикання показувало зміну статистики як зміну закону (ADR-0001).
- */
-const SCENARIJI = [
-  {
-    id: 'na-snazi',
-    naziv: 'чинний закон',
-    status: 'in-force',
-    podlogaZa: () => PODLOGA,
-  },
-  {
-    id: 'najava',
-    naziv: 'заплановані зміни',
-    status: 'draft',
-    podlogaZa: (primitak: ReturnType<typeof eur>) => ({
-      ruleset: rulesetNajave2027(primitak.amount),
-      // Проєкт змін до `Zakona o obrtu` знижує законну стелю `komorski
-      // doprinos` з 2 % до 1,5 %. Це частина того самого пакета, тож сценарій
-      // бере і її — а сума виходить із застереженням, бо стеля не є ставкою.
-      komorskiDoprinos: KOMORSKI_DOPRINOS_PRIJEDLOG,
-    }),
-  },
-] as const
 
 /**
  * Стеля повзунка. Далеко за порогом паушалу навмисно: вище нього режими не
@@ -72,21 +36,16 @@ const POCETNI_PRIMITAK = 20_000
 /** Термін, що стоїть власним елементом, канонічно хорватський у кожній локалі. */
 const PROSJECNA_PLACA = 'prosječna plaća'
 
-type IdScenarija = (typeof SCENARIJI)[number]['id']
-
 /**
  * Підкладка з обраною `prosječna plaća`.
  *
- * Припущення накладаються **останніми** навмисно: сценарій «чинний закон»
- * повертає всю `PODLOGA` разом із її власними `pretpostavke`, і при
- * будь-якому іншому порядку вони затирали б вибір людини мовчки.
+ * Заміну одного поля робить шар даних, а не цей рядок. Доти, доки він
+ * будував `pretpostavke` заново, друга статистика — середня за повний
+ * попередній рік — мовчки зникала разом із порогом `EU plava karta`, і ані
+ * тип, ані тести цього не бачили.
  */
-const sPretpostavkama = <T extends PodlogaUsporedbe>(podloga: T, prosjecnaPlaca: number): T => ({
+const sPretpostavkama = (podloga: PodlogaUsporedbe, prosjecnaPlaca: number): PodlogaUsporedbe => ({
   ...podloga,
-  // Заміну одного поля робить шар даних, а не цей рядок. Доти, доки він
-  // будував `pretpostavke` заново, друга статистика — середня за повний
-  // попередній рік — мовчки зникала разом із порогом `EU plava karta`, і
-  // ані тип, ані тести цього не бачили.
   pretpostavke: sProsjecnomPlacom(podloga.pretpostavke, prosjecnaPlaca),
 })
 
@@ -94,19 +53,11 @@ export const App = () => {
   const { t, format } = useI18n()
   const [godisnjiPrimitak, setGodisnjiPrimitak] = useState(POCETNI_PRIMITAK)
   const [forma, setForma] = useState(POCETNO_STANJE)
-  const [scenarij, setScenarij] = useState<IdScenarija>('na-snazi')
   const [prosjecnaPlacaUnos, setProsjecnaPlacaUnos] = useState(
     ZADANA_PROSJECNA_PLACA.value.toNumber(),
   )
 
-  // Функція, а не готова підкладка: обриви, драбина розрядів і точки
-  // перевороту питають правила по обидва боки від межі, а в проєкті
-  // `koeficijent` залежить від розряду.
-  const podlogaZa = useMemo(() => {
-    const odabrani = SCENARIJI.find((s) => s.id === scenarij) ?? SCENARIJI[0]
-    return (primitak: Money<'EUR'>): PodlogaUsporedbe =>
-      sPretpostavkama({ ...PODLOGA, ...odabrani.podlogaZa(primitak) }, prosjecnaPlacaUnos)
-  }, [scenarij, prosjecnaPlacaUnos])
+  const podloga = useMemo(() => sPretpostavkama(PODLOGA, prosjecnaPlacaUnos), [prosjecnaPlacaUnos])
 
   /**
    * Усе, що форма знає про платника, крім самого `primitak`.
@@ -133,7 +84,6 @@ export const App = () => {
         sInvaliditetom: forma.osobeSInvaliditetom.filter((s) => s === 'djelomicna').length,
         sPotpunimInvaliditetom: forma.osobeSInvaliditetom.filter((s) => s === 'potpuna').length,
       },
-      noviObrt: forma.noviObrt,
       uzRadniOdnos: forma.uzRadniOdnos,
       prvoZaposlenje: forma.prvoZaposlenje,
       povratnik: forma.povratnik,
@@ -165,42 +115,9 @@ export const App = () => {
   }, [forma])
 
   const usporedba = useMemo(
-    () =>
-      usporediRezime(
-        { ...okolnosti, godisnjiPrimitak: eur(godisnjiPrimitak) },
-        podlogaZa(eur(godisnjiPrimitak)),
-      ),
-    [godisnjiPrimitak, okolnosti, podlogaZa],
+    () => usporediRezime({ ...okolnosti, godisnjiPrimitak: eur(godisnjiPrimitak) }, podloga),
+    [godisnjiPrimitak, okolnosti, podloga],
   )
-
-  // Дельта рахується тим самим рушієм на тому самому вході — різниця лише в
-  // наборі правил. Це і є перевірка ADR-0001: нижче 40 000 € вона нульова,
-  // бо реформа чіпає лише два верхні розряди.
-  const delta = useMemo(() => {
-    const zaPodlogu = (podloga: typeof PODLOGA) => {
-      // Саме паушальний обрт, а не «перший режим у списку»: пакет 2027 чіпає
-      // лише його, і різниця, взята з будь-якої іншої картки, була б нульова
-      // за визначенням. Назване прямо, щоб перестановка режимів у списку не
-      // змінила тихо того, про що це число.
-      const ishod = usporediRezime(
-        { godisnjiPrimitak: eur(godisnjiPrimitak) },
-        podloga,
-      ).rezimi.find((r) => r.id === 'pausalni-obrt')?.ishod
-      return ishod?.status === 'izracunato' ? ishod.izracun.netoZaOsobu.amount : undefined
-    }
-
-    // Припущення по обидва боки ті самі — і саме ті, які обрала людина.
-    // Інакше в дельту потрапила б ще й зміна prosječna plaća, і «різниця проти
-    // чинного закону» показувала б зміну статистики як зміну закону (ADR-0001).
-    const naSnazi = zaPodlogu(sPretpostavkama(PODLOGA, prosjecnaPlacaUnos))
-    const najava = zaPodlogu(
-      sPretpostavkama(
-        { ...PODLOGA, ruleset: SCENARIJI[1].podlogaZa(eur(godisnjiPrimitak)).ruleset },
-        prosjecnaPlacaUnos,
-      ),
-    )
-    return naSnazi === undefined || najava === undefined ? undefined : najava.minus(naSnazi)
-  }, [godisnjiPrimitak, prosjecnaPlacaUnos])
 
   const prosjecnaPlaca = prosjecnaPlacaZa(prosjecnaPlacaUnos)
 
@@ -278,42 +195,10 @@ export const App = () => {
 
           {/* Обрив стоїть під самим полем: рішення «брати ще один контракт»
               ухвалюють тут, а не на картці режиму. */}
-          <Obriv godisnjiPrimitak={godisnjiPrimitak} podlogaZa={podlogaZa} />
+          <Obriv godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
 
-          <section className="scenarij">
-            <fieldset>
-              <legend>{t.scenarij.naslov}</legend>
-              {SCENARIJI.map((s) => (
-                <label key={s.id} className="scenarij__izbor">
-                  <input
-                    type="radio"
-                    name="scenarij"
-                    value={s.id}
-                    checked={scenarij === s.id}
-                    onChange={() => {
-                      setScenarij(s.id)
-                    }}
-                  />
-                  {t.scenarij[s.id]}
-                </label>
-              ))}
-            </fieldset>
-            {/* Спершу число, потім пояснення: різниця в грошах — це те, заради
-                чого перемикач узагалі чіпають, а «що саме змінює пакет» читають
-                один раз. */}
-            <p className="scenarij__delta">
-              {delta === undefined || delta.isZero()
-                ? t.scenarij.bezRazlike
-                : t.scenarij.delta(format.eur(eur(delta)))}
-            </p>
-            <Pojasnjenje naslov={t.scenarij.detaljiNaslov}>
-              <p>{t.scenarij.samoPausal}</p>
-              {scenarij === 'najava' && <p>{t.scenarij.prognoza}</p>}
-            </Pojasnjenje>
-          </section>
-
-          {/* Одразу під перемикачем: тут видно, що правила й статистика — два
-              різні органи керування, і перемикач другого не чіпає. */}
+          {/* Правила одні — чинні на 2027 рік; змінна тут лише статистика,
+              до якої їх застосовують (ADR-0001). */}
           <ProsjecnaPlaca vrijednost={prosjecnaPlacaUnos} onPromjena={setProsjecnaPlacaUnos} />
 
           <Forma stanje={forma} onPromjena={setForma} />
@@ -334,7 +219,7 @@ export const App = () => {
         </div>
       </div>
 
-      <TablicaRazreda godisnjiPrimitak={godisnjiPrimitak} podlogaZa={podlogaZa} />
+      <TablicaRazreda godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
 
       <Kalendar rezimi={usporedba.rezimi} godina={usporedba.godina} />
 

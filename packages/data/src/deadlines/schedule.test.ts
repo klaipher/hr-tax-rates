@@ -118,7 +118,8 @@ describe('річна доплата — окремий платіж у наст�
   it('різниця паушального податку настає за строком подання PO-SD', () => {
     const instalments = scheduleFor('razlika paušalnog poreza', '340.55')
     expect(instalments).toHaveLength(1)
-    expect(dueDates(instalments)).toEqual(['2027-01-15'])
+    // PO-SD і доплата — до кінця січня (ZPD čl. 82. st. 6.), а не до 15-го.
+    expect(dueDates(instalments)).toEqual(['2027-01-31'])
     expect(amounts(instalments)).toEqual(['340.55'])
   })
 
@@ -151,7 +152,7 @@ describe('річна доплата — окремий платіж у наст�
   it('три режими мають три різні строки річної доплати', () => {
     // Саме той платіж, який стає сюрпризом: він настає вже в наступному
     // календарному році, і в кожному режимі — свого дня.
-    expect(dueDates(scheduleFor('razlika paušalnog poreza', '100'))).toEqual(['2027-01-15'])
+    expect(dueDates(scheduleFor('razlika paušalnog poreza', '100'))).toEqual(['2027-01-31'])
     expect(dueDates(scheduleFor('razlika poreza na dohodak', '100'))).toEqual(['2027-02-28'])
     expect(dueDates(scheduleFor('razlika poreza na dobit', '100'))).toEqual(['2027-04-30'])
   })

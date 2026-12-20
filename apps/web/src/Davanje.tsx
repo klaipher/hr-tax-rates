@@ -15,17 +15,10 @@ import { useI18n } from './i18n/context.tsx'
  * поки поруч не стоїть причина.
  */
 export const RazlogNeprimjeneDavanja = ({ razlog }: { readonly razlog: RazlogNeprimjene }) => {
-  const { t, format } = useI18n()
+  const { t } = useI18n()
   const tekst = t.kartica.davanjaRazlozi
 
   switch (razlog.kod) {
-    case 'novootvoreni-obrt':
-      return (
-        <p className="razlog">
-          {tekst['novootvoreni-obrt'](format.number(razlog.oslobodenjeGodina))}
-        </p>
-      )
-
     case 'djelatnost-izvan-popisa':
       return <p className="razlog">{tekst['djelatnost-izvan-popisa'](razlog.nkd)}</p>
 
@@ -46,9 +39,6 @@ export const NapomenaDavanja = ({ napomena }: { readonly napomena: Napomena }) =
       return (
         <p className="razlog">{tekst['ogranicenje-nkd'](napomena.nkd, napomena.ogranicenje)}</p>
       )
-
-    case 'stopa-je-gornja-granica':
-      return <p className="razlog">{tekst['stopa-je-gornja-granica'](napomena.stopa)}</p>
 
     default:
       return <p className="razlog">{tekst[napomena.kod]}</p>

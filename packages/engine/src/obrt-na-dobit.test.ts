@@ -1,20 +1,17 @@
-// Правила ще не проходять через `index.ts` пакета: барель належить злиттю
-// гілок. Після нього імпорт стане пакетним, шлях — зникне.
 import {
   assertMatchesHok,
-  type Divergence,
   type HokCellRef,
-  hokCell,
   hokFormula,
   hokRawValue,
-  obrtNaDobit2026,
+  obrtNaDobit2027,
   type ParStopa,
-  pretpostavke2026,
-  ruleset2026,
-  ZAKON_O_DOPRINOSIMA,
+  pretpostavke2027,
+  ruleset2027,
+  sProsjecnomPlacom,
 } from '@hr-tax/data'
 import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
+import { MJESECI_U_GODINI as MJESECI } from './doprinosi.ts'
 import type { Money } from './money.ts'
 import { eur, toCentString } from './money.ts'
 import { izracunajObrtNaDobit, type UlazObrtNaDobit } from './obrt-na-dobit.ts'
@@ -40,7 +37,7 @@ const mjesecnaOsnovicaIliPad = (doprinosi: { mjesecnaOsnovica: Money<'EUR'> | un
  * пояснювати, звідки взялися.
  */
 
-const podloga2026: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+const podloga2027: Podloga = { ruleset: ruleset2027, pretpostavke: pretpostavke2027 }
 
 /** Ставки `porez na dohodak` Града Загреба — стеля дозволеного законом. */
 const ZAGREB: ParStopa = { niza: 2300, visa: 3300 }
@@ -53,8 +50,8 @@ const izracunaj = (ulaz: Partial<UlazObrtNaDobit> = {}) =>
       stopePorezaNaDohodak: ZAGREB,
       ...ulaz,
     },
-    podloga2026,
-    obrtNaDobit2026,
+    podloga2027,
+    obrtNaDobit2027,
   )
 
 const porez = (izracun: ReturnType<typeof izracunaj>, hr: string) => {
@@ -66,11 +63,11 @@ const porez = (izracun: ReturnType<typeof izracunaj>, hr: string) => {
 describe('izracunajObrtNaDobit', () => {
   describe('poduzetnička plaća', () => {
     it('бере osnovica з prosječna plaća та koeficijent 1,1, коли plaća не задано', () => {
-      // 1 993,00 × 1,1 = 2 192,30 — та сама сума, що її друкує Naredba.
+      // 2 166,00 × 1,1 = 2 382,60 — та сама сума, що її друкує Naredba.
       const { poduzetnickaPlaca } = izracunaj()
 
-      expect(toCentString(poduzetnickaPlaca.mjesecniIznos)).toBe('2192.30')
-      expect(toCentString(poduzetnickaPlaca.godisnjiIznos)).toBe('26307.60')
+      expect(toCentString(poduzetnickaPlaca.mjesecniIznos)).toBe('2382.60')
+      expect(toCentString(poduzetnickaPlaca.godisnjiIznos)).toBe('28591.20')
     })
 
     it('не дає опуститися нижче за найнижчу osnovica', () => {
@@ -78,7 +75,7 @@ describe('izracunajObrtNaDobit', () => {
       // рахує від найнижчої osnovica, тож нижче за неї модель не йде.
       const { poduzetnickaPlaca } = izracunaj({ mjesecnaPoduzetnickaPlaca: eur('1000') })
 
-      expect(toCentString(poduzetnickaPlaca.mjesecniIznos)).toBe('2192.30')
+      expect(toCentString(poduzetnickaPlaca.mjesecniIznos)).toBe('2382.60')
     })
 
     it('приймає вищу plaća, коли власник її призначив', () => {
@@ -93,8 +90,8 @@ describe('izracunajObrtNaDobit', () => {
       // понад неї. Разом ті самі 36,5%, але зменшують вони різне.
       const { poduzetnickaPlaca } = izracunaj()
 
-      expect(toCentString(poduzetnickaPlaca.doprinosiIzPlace)).toBe('5261.52')
-      expect(toCentString(poduzetnickaPlaca.doprinosiNaPlacu)).toBe('4340.75')
+      expect(toCentString(poduzetnickaPlaca.doprinosiIzPlace)).toBe('5718.24')
+      expect(toCentString(poduzetnickaPlaca.doprinosiNaPlacu)).toBe('4717.55')
     })
 
     it('обидві кишені разом дають рівно ті самі внески, що й розбивка за видами', () => {
@@ -116,11 +113,11 @@ describe('izracunajObrtNaDobit', () => {
     })
 
     it('оподатковує plaća як plaća: мінус внески з неї, мінус osobni odbitak', () => {
-      // (2 192,30 − 438,46 − 600,00) × 23% × 12.
+      // (2 382,60 − 476,52 − 600,00) × 23% × 12.
       const porezPlace = izracunaj().poduzetnickaPlaca.porez
 
-      expect(toCentString(porezPlace.poreznaOsnovica)).toBe('13846.08')
-      expect(toCentString(porezPlace.godisnjiIznos)).toBe('3184.60')
+      expect(toCentString(porezPlace.poreznaOsnovica)).toBe('15672.96')
+      expect(toCentString(porezPlace.godisnjiIznos)).toBe('3604.78')
       expect(porezPlace.stopa.toString()).toBe('0.23')
     })
 
@@ -136,17 +133,17 @@ describe('izracunajObrtNaDobit', () => {
     })
 
     it('лишає власнику нето plaća після внесків із неї та податку', () => {
-      // 26 307,60 − 5 261,52 − 3 184,5984.
-      expect(toCentString(izracunaj().poduzetnickaPlaca.godisnjiNeto)).toBe('17861.48')
+      // 28 591,20 − 5 718,24 − 3 604,7808.
+      expect(toCentString(izracunaj().poduzetnickaPlaca.godisnjiNeto)).toBe('19268.18')
     })
 
     it('зменшує базу porez na dobit на bruto plaća разом із внесками на неї', () => {
       const { poduzetnickaPlaca, dobitPrijeOporezivanja } = izracunaj()
 
-      // 26 307,60 + 4 340,754 — податок і внески з plaća вже всередині брутто.
-      expect(toCentString(poduzetnickaPlaca.trosakZaObrt)).toBe('30648.35')
-      // 60 000 − 10 000 − 30 648,354.
-      expect(toCentString(dobitPrijeOporezivanja)).toBe('19351.65')
+      // 28 591,20 + 4 717,548 — податок і внески з plaća вже всередині брутто.
+      expect(toCentString(poduzetnickaPlaca.trosakZaObrt)).toBe('33308.75')
+      // 60 000 − 10 000 − 33 308,748.
+      expect(toCentString(dobitPrijeOporezivanja)).toBe('16691.25')
     })
   })
 
@@ -155,8 +152,9 @@ describe('izracunajObrtNaDobit', () => {
       const porezNaDobit = porez(izracunaj(), 'porez na dobit')
 
       expect(porezNaDobit.stopa.toString()).toBe('0.1')
-      expect(toCentString(porezNaDobit.poreznaOsnovica)).toBe('19351.65')
-      expect(toCentString(porezNaDobit.godisnjiIznos)).toBe('1935.16')
+      expect(toCentString(porezNaDobit.poreznaOsnovica)).toBe('16691.25')
+      // 16 691,252 × 10 % = 1 669,1252.
+      expect(toCentString(porezNaDobit.godisnjiIznos)).toBe('1669.13')
     })
 
     it('на порозі prihoda ставка вже вища', () => {
@@ -188,10 +186,10 @@ describe('izracunajObrtNaDobit', () => {
     })
 
     it('веде податок до статті про ставку', () => {
-      expect(porez(izracunaj(), 'porez na dobit').izvor.article).toBe('čl. 28. t. 1.')
+      expect(porez(izracunaj(), 'porez na dobit').izvor.article).toBe('čl. 27.a t. 1.')
       expect(
         porez(izracunaj({ godisnjiPrihod: eur('1000000') }), 'porez na dobit').izvor.article,
-      ).toBe('čl. 28. t. 2.')
+      ).toBe('čl. 27.a t. 2.')
     })
   })
 
@@ -199,9 +197,9 @@ describe('izracunajObrtNaDobit', () => {
     it('рахує 12% із прибутку, що лишився після porez na dobit', () => {
       const isplata = porez(izracunaj(), 'porez na dohodak od kapitala pri isplati dobiti')
 
-      // 19 351,646 − 1 935,1646.
-      expect(toCentString(isplata.poreznaOsnovica)).toBe('17416.48')
-      expect(toCentString(isplata.godisnjiIznos)).toBe('2089.98')
+      // 16 691,252 − 1 669,1252 = 15 022,1268; × 12 % = 1 802,655.
+      expect(toCentString(isplata.poreznaOsnovica)).toBe('15022.13')
+      expect(toCentString(isplata.godisnjiIznos)).toBe('1802.66')
       expect(isplata.stopa.toString()).toBe('0.12')
       expect(isplata.izvor.article).toBe('čl. 70. st. 19.')
     })
@@ -243,18 +241,19 @@ describe('izracunajObrtNaDobit', () => {
     it('розбиває внески на MO I. stup, MO II. stup і ZO від osnovica plaća', () => {
       const { doprinosi } = izracunaj()
 
-      expect(toCentString(mjesecnaOsnovicaIliPad(doprinosi))).toBe('2192.30')
-      expect(toCentString(doprinosi.moPrviStup.godisnjiIznos)).toBe('3946.14')
-      expect(toCentString(doprinosi.moDrugiStup.godisnjiIznos)).toBe('1315.38')
-      expect(toCentString(doprinosi.zo.godisnjiIznos)).toBe('4340.75')
-      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('9602.27')
+      expect(toCentString(mjesecnaOsnovicaIliPad(doprinosi))).toBe('2382.60')
+      // 28 591,20 × 15 % і × 5 %.
+      expect(toCentString(doprinosi.moPrviStup.godisnjiIznos)).toBe('4288.68')
+      expect(toCentString(doprinosi.moDrugiStup.godisnjiIznos)).toBe('1429.56')
+      expect(toCentString(doprinosi.zo.godisnjiIznos)).toBe('4717.55')
+      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('10435.79')
     })
   })
 
   describe('на руки та ефективна ставка', () => {
     it('лишає людині prihod без rashod, без внесків і без усіх трьох податків', () => {
-      // 60 000 − 10 000 − 9 602,274 − 3 184,5984 − 1 935,1646 − 2 089,977768.
-      expect(toCentString(izracunaj().netoZaOsobu)).toBe('33187.99')
+      // 60 000 − 10 000 − 10 435,788 − 3 604,7808 − 1 669,1252 − 1 802,655216.
+      expect(toCentString(izracunaj().netoZaOsobu)).toBe('32487.65')
     })
 
     it('те саме число виходить і з розбивки: dobit плюс нето plaća мінус податки', () => {
@@ -273,8 +272,8 @@ describe('izracunajObrtNaDobit', () => {
     })
 
     it('рахує ефективну ставку від усіх обов’язкових платежів', () => {
-      // (9 602,274 + 3 184,5984 + 1 935,1646 + 2 089,977768) / 60 000.
-      expect(izracunaj().efektivnaStopa?.toFixed(6)).toBe('0.280200')
+      // (10 435,788 + 3 604,7808 + 1 669,1252 + 1 802,655216) / 60 000.
+      expect(izracunaj().efektivnaStopa?.toFixed(6)).toBe('0.291872')
     })
 
     it('не має ефективної ставки за нульового prihod — ділити немає на що', () => {
@@ -290,8 +289,8 @@ describe('izracunajObrtNaDobit', () => {
     })
   })
 
-  describe('проти калькулятора HOK 2026', () => {
-    const SCENARIO = 'in-force-2026' as const
+  describe('проти калькулятора HOK 2027', () => {
+    const SCENARIO = 'announced-2027' as const
     const PREGLED = 'PREGLED MOGUĆNOSTI '
     const BAZNIH_BODOVA_U_JEDINICI = 10000
 
@@ -310,70 +309,27 @@ describe('izracunajObrtNaDobit', () => {
     }
 
     /**
-     * Розбіжності, які я вніс би до реєстру, якби він був у межах цієї
-     * зміни (`packages/data/src/hok/divergences.ts` належить іншому файлу).
-     *
-     * Причина одна на всі три: місячні внески HOK рахує як
-     * `2192.3*(0.2+0.165)+0.01`. Того цента немає в жодній статті — це
-     * підгонка під красиве «800,20», і вона протікає в річні внески, у
-     * `dobit` і в підсумок «лишається обртнику». Оракулом лишається закон
-     * (ADR-0003), тож наші числа менші рівно на цей цент.
-     */
-    const PRIJEDLOG_REGISTRA: readonly Divergence[] = [
-      {
-        kind: 'formula',
-        id: 'phantom-cent-in-poduzetnicka-placa-contributions',
-        scenarios: ['in-force-2026'],
-        sheet: PREGLED,
-        cells: ['D5'],
-        formulaContains: '+0.01',
-        reason:
-          'Місячні doprinosi obrta na dobit пораховані як osnovica × 36,5% плюс один цент, якого закон не знає. Zakon o doprinosima (čl. 82. st. 2.) робить osnovica добутком prosječna plaća і koeficijenta 1,1, а čl. 81. велить нарахувати на неї внески за ставками з čl. 13., 14. і 17. — жодного доданка понад це немає. Цент протікає в річні внески, у dobit і в підсумок.',
-        reference: { ...ZAKON_O_DOPRINOSIMA, article: 'čl. 82. st. 2.', checkedOn: '2026-08-04' },
-      },
-      {
-        kind: 'value',
-        id: 'phantom-cent-in-annual-contributions',
-        scenarios: ['in-force-2026'],
-        sheet: PREGLED,
-        cell: 'D6',
-        hokValue: '9602.39',
-        ourValue: '9602.27',
-        reason:
-          'Річні doprinosi — це місячні × 12, тож фантомний цент із D5 виріс до 12 центів. Джерело помилки — формула D5.',
-        reference: { ...ZAKON_O_DOPRINOSIMA, article: 'čl. 82. st. 2.', checkedOn: '2026-08-04' },
-      },
-      {
-        kind: 'value',
-        id: 'phantom-cent-in-owner-net',
-        scenarios: ['in-force-2026'],
-        sheet: PREGLED,
-        cell: 'D21',
-        hokValue: '-12786.99',
-        ourValue: '-12786.87',
-        reason:
-          'Сума, що лишається власнику, менша в HOK рівно на ті самі 12 центів завищених внесків із D5.',
-        reference: { ...ZAKON_O_DOPRINOSIMA, article: 'čl. 82. st. 2.', checkedOn: '2026-08-04' },
-      },
-    ]
-
-    /**
      * У збереженій книзі всі входи нульові: `prihod` і `rashod` — нулі, а
      * `poduzetnička plaća` — найнижча дозволена. Ставки міста беруться з
      * тієї самої книги.
      */
+    // HOK рахує зі своїм прогнозом prosječna plaća 2 180 (формула D5:
+    // `2180*1.1*36.5/100`), а не з опублікованими 2 166. Тому звірка йде на
+    // test-local podloga з 2 180; закон і наші 2 166 це не міняє.
+    const podlogaHok: Podloga = {
+      ruleset: ruleset2027,
+      pretpostavke: sProsjecnomPlacom(pretpostavke2027, 2180),
+    }
+
     const izracun = izracunajObrtNaDobit(
       { godisnjiPrihod: eur(0), godisnjiRashod: eur(0), stopePorezaNaDohodak: hokStope },
-      podloga2026,
-      obrtNaDobit2026,
+      podlogaHok,
+      obrtNaDobit2027,
     )
 
-    const uHok = (cell: string, actual: Decimal, registar?: readonly Divergence[]) => {
+    const uHok = (cell: string, actual: Decimal) => {
       const ref: HokCellRef = { scenario: SCENARIO, sheet: PREGLED, cell }
-      const usporedba = { ...ref, actual: actual.toString() }
-      return registar === undefined
-        ? assertMatchesHok(usporedba)
-        : assertMatchesHok(usporedba, registar)
+      return assertMatchesHok({ ...ref, actual: actual.toString() })
     }
 
     /**
@@ -390,14 +346,16 @@ describe('izracunajObrtNaDobit', () => {
        * ставку.
        */
       const brojIzFormule = (cell: string, uzorak: RegExp): Decimal => {
-        const [, broj] = uzorak.exec(hokFormula({ scenario: SCENARIO, sheet: PREGLED, cell })) ?? []
+        const [, broj, mnozhnik] =
+          uzorak.exec(hokFormula({ scenario: SCENARIO, sheet: PREGLED, cell })) ?? []
         if (broj === undefined)
           throw new Error(`У формулі ${cell} немає числа за ${String(uzorak)}`)
-        return new Decimal(broj)
+        return mnozhnik === undefined ? new Decimal(broj) : new Decimal(broj).times(mnozhnik)
       }
 
       it('osnovica внесків збігається з тією, що вшита у формулу HOK (D5)', () => {
-        expect(brojIzFormule('D5', /^([\d.]+)\*/).toString()).toBe(
+        // `2180*1.1*36.5/100`: 2 180 × 1,1 = 2 398 — наша osnovica на prosječna plaća HOK.
+        expect(brojIzFormule('D5', /^([\d.]+)\*([\d.]+)\*/).toString()).toBe(
           mjesecnaOsnovicaIliPad(izracun.doprinosi).amount.toString(),
         )
       })
@@ -451,24 +409,18 @@ describe('izracunajObrtNaDobit', () => {
       expect(uHok('D19', ukupno).status).toBe('match')
     })
 
-    it('фантомний цент у внесках HOK досі в файлі', () => {
-      // Сторож від застарілої пропозиції: якщо HOK виправить формулу, три
-      // записи нижче стануть непотрібними і мають зникнути (ADR-0003).
-      expect(hokCell({ scenario: SCENARIO, sheet: PREGLED, cell: 'D5' }).formula).toContain('+0.01')
+    it('місячні doprinosi сходяться (D5)', () => {
+      // 2 398 × 36,5 % = 875,27. Фантомного цента, який був у книзі 2026, тут немає.
+      expect(uHok('D5', izracun.doprinosi.ukupnoGodisnje.amount.div(MJESECI)).status).toBe('match')
     })
 
-    it('річні doprinosi відрізняються рівно на фантомні 12 центів (D6)', () => {
-      const provjera = uHok('D6', izracun.doprinosi.ukupnoGodisnje.amount, PRIJEDLOG_REGISTRA)
-
-      expect(provjera.status).toBe('registered-divergence')
-      expect(new Decimal(provjera.hok).minus(provjera.actual).toFixed(2)).toBe('0.12')
+    it('річні doprinosi сходяться (D6)', () => {
+      expect(uHok('D6', izracun.doprinosi.ukupnoGodisnje.amount).status).toBe('match')
     })
 
-    it('сума, що лишається власнику, відрізняється на ті самі 12 центів (D21)', () => {
-      const provjera = uHok('D21', izracun.netoZaOsobu.amount, PRIJEDLOG_REGISTRA)
-
-      expect(provjera.status).toBe('registered-divergence')
-      expect(new Decimal(provjera.actual).minus(provjera.hok).toFixed(2)).toBe('0.12')
+    it('сума, що лишається власнику, сходиться (D21)', () => {
+      // 0 + 19 382,016 − 0 − (10 503,24 + 3 638,784) = −14 142,024.
+      expect(uHok('D21', izracun.netoZaOsobu.amount).status).toBe('match')
     })
   })
 })

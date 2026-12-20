@@ -50,13 +50,6 @@ export const tekst = {
         'paušalni dohodak акт друкує для нього. Усередині розряду сума податку не змінюється, ' +
         'а на межі стрибає.',
     },
-    'priznati-izdatak': {
-      hr: 'priznati izdatak',
-      uk: 'визнані видатки',
-      opis:
-        'Частка gornja granica razreda, яку акт вважає видатками без жодних доказів. Саме вона ' +
-        'пояснює, звідки в таблиці взявся paušalni dohodak.',
-    },
     'stopa-pausalnog-poreza': {
       hr: 'stopa paušalnog poreza',
       uk: 'ставка паушального податку',
@@ -68,8 +61,9 @@ export const tekst = {
       hr: 'koeficijent',
       uk: 'коефіцієнт внесків',
       opis:
-        'Множник до prosječna plaća, з якого виходить місячна osnovica паушального обрту. Від ' +
-        'фактичного primitak не залежить.',
+        'Множник до prosječna plaća, з якого виходить місячна osnovica паушального обрту. ' +
+        'Закон прив’язує його до річного primitak попереднього року з PO-SD: до 40 000 € — 0,4, ' +
+        'далі 0,45 і 0,5. Новий обрт, у якого PO-SD ще немає, платить з 0,4.',
     },
     'prag-primitka': {
       hr: 'prag primitka',
@@ -99,6 +93,7 @@ export const tekst = {
     natpis: 'Таблиця розрядів паушального обрту',
     redniBroj: 'razred (розряд)',
     gornjaGranica: 'gornja granica (верхня межа primitak)',
+    priznatiIzdatak: 'priznati izdatak (визнані видатки)',
     pausalniDohodak: 'godišnji paušalni dohodak (паушальний дохід за рік)',
   },
 

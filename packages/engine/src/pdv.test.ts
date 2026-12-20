@@ -2,13 +2,13 @@
 // виведений через index пакета, а саме цей імпорт і є доказом, що набір правил
 // з `@hr-tax/data` структурно задовольняє контракт `PdvPravila` рушія. Коли
 // index буде дописаний при злитті, шлях стане звичайним іменем пакета.
-import { pdvPravila2026, sourced } from '@hr-tax/data'
+import { pdvPravila2027, sourced } from '@hr-tax/data'
 import Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
 import { eur, toCentString } from './money.ts'
 import { type PdvPravila, type PdvUnos, usporediSustavPdv } from './pdv.ts'
 
-const pravila: PdvPravila = pdvPravila2026
+const pravila: PdvPravila = pdvPravila2027
 
 /** Той самий набір норм, але зі ставкою 10% — щоб зловити зашиті 25%. */
 const drugaStopa: PdvPravila = {

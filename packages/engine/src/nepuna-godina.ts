@@ -43,7 +43,7 @@ export interface PocetakDjelatnosti {
 /**
  * Норми неповного року, які рушій дістає ззовні (ADR-0001).
  *
- * Форму задає рушій, бо це його вхід; значення на 2026 рік лежить у
+ * Форму задає рушій, бо це його вхід; значення на 2027 рік лежить у
  * `@hr-tax/data` (`PRAVILA_NEPUNE_GODINE`).
  */
 export interface PravilaNepuneGodine {
@@ -176,13 +176,18 @@ const razredZa = (
  * будується з `prosječna plaća` та `koeficijent` і від довжини періоду не
  * залежить (ADR-0001). Ділити її означало б показати місячну суму, якої
  * ніхто не платить.
+ *
+ * `koeficijent` — не розряду, а «без PO-SD»: неповний рік — це рік відкриття,
+ * а розряд для внесків закон бере з торішнього звіту, якого в нового обрту
+ * немає (`čl. 70. st. 3.`). Тож у рік відкриття внески стоять на 0,40, хоч би
+ * скільки обрт заробив.
  */
 const doprinosiZa = (
   { ruleset, pretpostavke }: Podloga,
   razdoblje: RazdobljeDjelatnosti,
 ): Doprinosi =>
   doprinosiOdMjesecneOsnovice(
-    scale(eur(pretpostavke.prosjecnaPlaca.value), ruleset.pausalniObrt.koeficijent.value),
+    scale(eur(pretpostavke.prosjecnaPlaca.value), ruleset.pausalniObrt.koeficijentBezPoSd.value),
     ruleset,
     razdoblje.brojMjeseci,
   )

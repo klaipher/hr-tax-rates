@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { HomeCountryCharge, HomeCountryResult } from '../home-country.ts'
 import { FOP_3_SKUPINE } from './fop3.ts'
 
-/** Мінімальна зарплата 2026 — 8 647 ₴, отже ліміт третьої групи 1167 × 8 647. */
-const LIMIT = '10091049'
+/** Мінімальна зарплата 2027 — 9 546 ₴, отже ліміт третьої групи 1167 × 9 546. */
+const LIMIT = '11140182'
 
 const charge = (result: HomeCountryResult, id: string): HomeCountryCharge => {
   const found = result.charges.find((item) => item.id === id)
@@ -39,27 +39,27 @@ describe('FOP 3. skupine', () => {
   })
 
   it('бере ЄСВ як 22% мінімальної зарплати за кожен місяць — незалежно від доходу', () => {
-    // 8 647 × 22% = 1 902,34 на місяць, 22 828,08 за рік.
-    expect(charge(at('250000'), 'yesv').annual.toFixed(2)).toBe('22828.08')
-    expect(charge(at('1000000'), 'yesv').annual.toFixed(2)).toBe('22828.08')
+    // 9 546 × 22% = 2 100,12 на місяць, 25 201,44 за рік.
+    expect(charge(at('250000'), 'yesv').annual.toFixed(2)).toBe('25201.44')
+    expect(charge(at('1000000'), 'yesv').annual.toFixed(2)).toBe('25201.44')
   })
 
   it('лишає на руки дохід мінус усі три платежі', () => {
     const result = at('1000000')
 
-    expect(result.totalCharges.toFixed(2)).toBe('82828.08')
-    expect(result.net.toFixed(2)).toBe('917171.92')
+    expect(result.totalCharges.toFixed(2)).toBe('85201.44')
+    expect(result.net.toFixed(2)).toBe('914798.56')
   })
 
   it('показує ефективну ставку часткою від доходу', () => {
-    expect(at('1000000').effectiveRate.toFixed(6)).toBe('0.082828')
+    expect(at('1000000').effectiveRate.toFixed(6)).toBe('0.085201')
   })
 
   it('лишає ЄСВ до сплати навіть за нульового доходу', () => {
     const result = at('0')
 
-    expect(result.totalCharges.toFixed(2)).toBe('22828.08')
-    expect(result.net.toFixed(2)).toBe('-22828.08')
+    expect(result.totalCharges.toFixed(2)).toBe('25201.44')
+    expect(result.net.toFixed(2)).toBe('-25201.44')
     // Ділення на нуль — не привід кидати виняток посеред перерахунку в UI.
     expect(result.effectiveRate.toFixed(2)).toBe('0.00')
   })
@@ -75,12 +75,12 @@ describe('FOP 3. skupine', () => {
 
       expect(result.breaches).toHaveLength(1)
       expect(breach?.id).toBe('annual-income-limit')
-      expect(breach?.limit.toFixed(2)).toBe('10091049.00')
-      expect(breach?.excess.toFixed(2)).toBe('1908951.00')
+      expect(breach?.limit.toFixed(2)).toBe('11140182.00')
+      expect(breach?.excess.toFixed(2)).toBe('859818.00')
     })
 
     it('бачить перевищення на одну копійку', () => {
-      expect(at('10091049.01').breaches).toHaveLength(1)
+      expect(at('11140182.01').breaches).toHaveLength(1)
     })
 
     it('підписує межу статтею, що її встановлює', () => {
@@ -88,7 +88,7 @@ describe('FOP 3. skupine', () => {
 
       expect(breach?.references.map((ref) => ref.article)).toEqual([
         'пп. 3 п. 291.4 ст. 291',
-        'ст. 8',
+        'ст. 7',
       ])
     })
   })
@@ -121,8 +121,8 @@ describe('FOP 3. skupine', () => {
           article: 'ч. 5 ст. 8',
         }),
         expect.objectContaining({
-          act: 'Закон України «Про Державний бюджет України на 2026 рік»',
-          article: 'ст. 8',
+          act: 'Закон України «Про Державний бюджет України на 2027 рік»',
+          article: 'ст. 7',
         }),
       ])
     })

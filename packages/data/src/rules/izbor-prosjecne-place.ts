@@ -1,31 +1,26 @@
 /**
- * `prosječna plaća` як величина, яку можна обрати.
+ * `prosječna plaća` як величина, яку можна змінити.
  *
- * Офіційних чисел два, і різняться вони не законом (ADR-0001): обґрунтування
- * законопроєкту рахує заплановані ставки від чинних 1 993 €, калькулятор HOK —
- * від прогнозних 2 180 €. Правила в обох ті самі, а суми внесків різні саме
- * через це. Тому обидва лишаються вибором, а не зашиваються в набір правил:
- * інакше перемикач сценарію міняв би водночас закон і статистику, і різниця
- * між ними читалася б як наслідок реформи.
+ * Офіційне число одне — опублікована DZS середня за січень–серпень
+ * попереднього року. Поле все одно лишається полем: закон її не встановлює
+ * (ADR-0001), і людина може прикинути ті самі правила над іншою — скажімо,
+ * над прогнозом на наступний рік, — не вдаючи, що змінився закон.
  *
- * Живе в шарі даних, а не у формі, з тієї ж причини, з якої там живуть самі
- * величини: тут уже є `Decimal`, тут же лежать обидва джерела, і тут це
- * перевіряється тестом.
+ * Живе в шарі даних, а не у формі: тут уже є `Decimal`, тут же лежить джерело,
+ * і тут це перевіряється тестом.
  */
 
 import { Decimal } from 'decimal.js'
-import { pretpostavke2026 } from './hr-2026.ts'
-import { pretpostavkeNajave2027 } from './najava-2027.ts'
+import { pretpostavke2027 } from './hr-2027.ts'
 import type { Pretpostavka, Pretpostavke } from './types.ts'
 
-/** Офіційні значення, між якими є сенс перемикатися. */
+/** Офіційні значення, до яких поле повертається одним кліком. */
 export const SLUZBENE_PROSJECNE_PLACE: readonly Pretpostavka<Decimal>[] = [
-  pretpostavke2026.prosjecnaPlaca,
-  pretpostavkeNajave2027.prosjecnaPlaca,
+  pretpostavke2027.prosjecnaPlaca,
 ]
 
 /** Значення за замовчуванням: опубліковане, а не прогнозне. */
-export const ZADANA_PROSJECNA_PLACA = pretpostavke2026.prosjecnaPlaca
+export const ZADANA_PROSJECNA_PLACA = pretpostavke2027.prosjecnaPlaca
 
 /**
  * Величина разом із її походженням.
@@ -63,12 +58,12 @@ export const sProsjecnomPlacom = (
  * Величина разом із походженням — для середньої за **повний попередній рік**.
  *
  * Окрема функція, а не другий аргумент до `prosjecnaPlacaZa`: офіційне
- * значення тут інше (2 016 € проти 1 993 €), публікує його DZS окремим
+ * значення тут інше (2 016 € проти 2 166 €), публікує його DZS окремим
  * повідомленням і в інший строк, і збіг із чужим пресетом не мав би зберігати
  * його джерело. Дві статистики, два списки офіційних значень.
  */
 export const prosjecnaPlacaPrethodneGodineZa = (iznos: Decimal.Value): Pretpostavka<Decimal> => {
-  const sluzbena = pretpostavke2026.prosjecnaPlacaPrethodneGodine
+  const sluzbena = pretpostavke2027.prosjecnaPlacaPrethodneGodine
   if (sluzbena?.value.equals(iznos) === true) return sluzbena
 
   return { value: new Decimal(iznos), source: { status: 'rucno' } }

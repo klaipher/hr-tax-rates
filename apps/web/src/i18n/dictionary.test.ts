@@ -96,7 +96,6 @@ const IZDACI = {
 const OKOLNOSTI: readonly Partial<UnosUsporedbe>[] = [
   {},
   { godisnjiIzdaci: IZDACI, stope: { niza: 2300, visa: 3300 } },
-  { noviObrt: true },
   { prvoZaposlenje: true },
   { povratnik: true },
   { umanjenjeZaPodrucje: true },

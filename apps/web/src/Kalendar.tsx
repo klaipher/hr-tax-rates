@@ -72,7 +72,7 @@ export const Kalendar = ({
         <fieldset className="kalendar__izbor">
           <legend className="vizualno-skriveno">{t.kalendar.naslov}</legend>
           {dostupni.map((kandidat) => (
-            <label key={kandidat.id} className="scenarij__izbor">
+            <label key={kandidat.id} className="kalendar__radio">
               <input
                 type="radio"
                 name="kalendar-rezim"

@@ -1,4 +1,4 @@
-import type { PodlogaZa } from '@hr-tax/engine'
+import type { Podloga } from '@hr-tax/engine'
 import { blizuObriva, eur, obrivZa } from '@hr-tax/engine'
 import { useMemo } from 'react'
 import { Izvor } from './Izvor.tsx'
@@ -13,24 +13,21 @@ import { RazlogNedostupnosti } from './RazlogNedostupnosti.tsx'
  * і найдорожчий євро в році стоїть рівно на одному центі, якого з картки не
  * видно взагалі: там завжди одне число на один `primitak`.
  *
- * Ретроактивність внесків показується окремим рядком, бо це найдорожча й
- * найменш очевидна частина обриву: у запланованих змінах `koeficijent`
- * залежить від розряду, тож грудневий євро переписує всі дванадцять місяців.
+ * Внески показуються окремим рядком, бо їхній стрибок приходить не в році
+ * перетину: над 40 000 € `koeficijent` береться з PO-SD за попередній рік,
+ * тож дорожчими стають внески наступного року, а не вже сплачені місяці.
  */
 export const Obriv = ({
   godisnjiPrimitak,
-  podlogaZa,
+  podloga,
 }: {
   /** Число, а не `Money`: інакше `eur()` давав би новий об'єкт на кожен
       рендер, і пам'ять `useMemo` не спрацьовувала б жодного разу. */
   readonly godisnjiPrimitak: number
-  readonly podlogaZa: PodlogaZa
+  readonly podloga: Podloga
 }) => {
   const { t, format } = useI18n()
-  const obriv = useMemo(
-    () => obrivZa(eur(godisnjiPrimitak), podlogaZa),
-    [godisnjiPrimitak, podlogaZa],
-  )
+  const obriv = useMemo(() => obrivZa(eur(godisnjiPrimitak), podloga), [godisnjiPrimitak, podloga])
 
   // Обриву немає — або режим за цим `primitak` уже недоступний, і туди вже
   // прийшли, або набір правил розрядів не знає.
@@ -64,9 +61,10 @@ export const Obriv = ({
               format.eur(obriv.skok.doprinosi),
             )}
           </p>
-          {obriv.skok.retroaktivnihMjeseci > 0 && (
+          {obriv.skok.doprinosiOdSljedeceGodine !== undefined && (
             <p className="razlog">
-              {t.obriv.retroaktivno(format.number(obriv.skok.retroaktivnihMjeseci))}
+              {t.obriv.odSljedeceGodine}
+              <Izvor izvor={obriv.skok.doprinosiOdSljedeceGodine} />
             </p>
           )}
         </>

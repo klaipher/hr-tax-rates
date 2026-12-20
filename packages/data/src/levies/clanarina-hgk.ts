@@ -15,7 +15,7 @@ import { type ActReference, type LevyResult, levyNotApplicable } from './levy.ts
  * читався б як «порахували й вийшло нічого», а тут — «обов'язку немає».
  */
 
-const CHECKED_ON = '2026-08-05' as const
+const CHECKED_ON = '2026-12-20' as const
 
 const ZAKON_O_HGK = {
   jurisdiction: 'HR',
@@ -28,8 +28,8 @@ const ZAKON_O_HGK = {
 const ODLUKA_O_FINANCIRANJU_HGK = {
   jurisdiction: 'HR',
   act: 'Odluka o financiranju Hrvatske gospodarske komore',
-  gazette: 'NN 6/25',
-  url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/2025_01_6_42.html',
+  gazette: 'NN 147/26',
+  url: 'https://narodne-novine.nn.hr/eli/sluzbeni/2026/147/1871/pdf',
   status: 'in-force',
 } as const satisfies ActReference
 
@@ -60,7 +60,7 @@ export interface ClanarinaHgkPravila {
   readonly dobrovoljniMjesecniIznosPrveSkupine: Sourced<Decimal>
 }
 
-/** Чинні правила на 2026 рік. */
+/** Чинні правила на 2027 рік. */
 export const CLANARINA_HGK_U_SNAZI: ClanarinaHgkPravila = {
   prvaSkupina: sourced(
     {

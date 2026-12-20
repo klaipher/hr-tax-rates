@@ -121,22 +121,18 @@ export const DEADLINES: Readonly<Record<ObligationKind, Sourced<Deadline>>> = {
    * Річна різниця `paušalni porez` за звітом PO-SD (Izvješće o paušalnom
    * dohotku od samostalnih djelatnosti).
    *
-   * Сплата прив'язана не до дати, а до події: `čl. 6. st. 2.` — «Razlika za
-   * uplatu manje uplaćenog paušalnog poreza … plaća se s danom podnošenja
-   * izvješća». Дату задає крайній строк подання: `čl. 7. st. 4.` — «najkasnije
-   * 15 dana po isteku kalendarske godine», тобто 15 січня. Календар показує
-   * саме цю крайню дату: раніше подаси — раніше й заплатиш.
+   * Сплата прив'язана не до дати, а до події — «razliku godišnjeg paušalnog
+   * poreza uplatiti s danom podnošenja izvješća», — а звіт подається
+   * «najkasnije do kraja siječnja tekuće godine za prethodnu godinu», тобто
+   * до 31 січня. Календар показує саме цю крайню дату: раніше подаси — раніше
+   * й заплатиш.
    *
-   * Форма записана окремо, а не спільною з `doprinosi`: там 15 число названо
-   * прямо, а тут воно виходить із «15 dana po isteku kalendarske godine».
-   * Дати збігаються лише тому, що податковий рік — календарний.
+   * З 2027 року строк записаний у самому законі, а не в pravilniku, і він
+   * довший: до NN 142/26 звіт треба було подати за 15 днів після кінця року.
    */
   'razlika paušalnog poreza': sourced(
-    {
-      cadence: 'godišnje',
-      dueDate: { kind: 'nakon razdoblja', monthsAfterPeriodEnd: 1, dayOfMonth: 15 },
-    },
-    { ...PRAVILNIK_O_PAUSALNOM_OPOREZIVANJU, article: 'čl. 7. st. 4.', checkedOn: CHECKED_ON },
+    { cadence: 'godišnje', dueDate: LAST_DAY_OF_NEXT_MONTH },
+    { ...ZAKON_O_POREZU_NA_DOHODAK, article: 'čl. 82. st. 6.', checkedOn: '2026-12-20' },
   ),
 
   /** `doprinosi` (внески) паушального обрту — «do 15. dana u mjesecu za prethodni mjesec». */
@@ -188,7 +184,7 @@ export const DEADLINES: Readonly<Record<ObligationKind, Sourced<Deadline>>> = {
       cadence: 'godišnje',
       dueDate: { kind: 'nakon razdoblja', monthsAfterPeriodEnd: 2, dayOfMonth: 'last' },
     },
-    { ...ZAKON_O_POREZU_NA_DOHODAK, article: 'čl. 46. st. 12.', checkedOn: CHECKED_ON },
+    { ...ZAKON_O_POREZU_NA_DOHODAK, article: 'čl. 46. st. 13.', checkedOn: '2026-12-20' },
   ),
 
   /** `predujam poreza` (аванс податку) на прибуток — «mjesečno do kraja mjeseca za protekli mjesec». */

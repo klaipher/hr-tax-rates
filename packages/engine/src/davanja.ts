@@ -68,8 +68,6 @@ export interface UlazDavanja {
    * prihod` (`čl. 117. st. 2.`).
    */
   readonly godisnjiPrimitak: Money<'EUR'>
-  /** Чи обрт у перших двох роках від першого впису в `Obrtni registar`. */
-  readonly noviObrt: boolean
   /** `undefined` — форма ще не знає `NKD`, і застосовність невизначена. */
   readonly djelatnost: Djelatnost | undefined
   /**
@@ -164,10 +162,7 @@ export const obveznaDavanjaZa = (
 
   const komorski =
     pravniOblik === 'obrt'
-      ? kaoDavanje(
-          NAZIVI_DAVANJA.komorski,
-          komorskiDoprinos({ uPrveDvijeGodine: ulaz.noviObrt }, pravilaKomorskog),
-        )
+      ? kaoDavanje(NAZIVI_DAVANJA.komorski, komorskiDoprinos(pravilaKomorskog))
       : zbogPravnogOblika(
           NAZIVI_DAVANJA.komorski,
           { kod: 'nije-obrt' },

@@ -70,8 +70,6 @@ describe('реєстр розбіжностей', () => {
     expect(divergences.map((d) => d.id).sort()).toEqual([
       'higher-rate-formula-always-zero',
       'komorski-doprinos-omitted',
-      'stale-contribution-cap-for-second-activity',
-      'unfounded-cent-in-poduzetnicka-placa',
     ])
   })
 })

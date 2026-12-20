@@ -30,8 +30,6 @@ export type LevyResult = LevyDue | LevyNotApplicable
 export type Napomena =
   /** Закон бере код `NKD` не повністю, а лише в перелічених межах. */
   | { readonly kod: 'ogranicenje-nkd'; readonly nkd: string; readonly ogranicenje: string }
-  /** Число ставки — законна стеля, а не ухвалена ставка. */
-  | { readonly kod: 'stopa-je-gornja-granica'; readonly stopa: string }
   /** Ставку в межах закону встановлює `jedinica lokalne samouprave`. */
   | { readonly kod: 'stopu-utvrduje-jedinica' }
 
@@ -59,8 +57,6 @@ export interface LevyDue {
  * `nkd` у причині можна показати кодом, а не втопити в готовому рядку.
  */
 export type RazlogNeprimjene =
-  /** `komorski doprinos`: обрт у перші роки після першого впису в `Obrtni registar`. */
-  | { readonly kod: 'novootvoreni-obrt'; readonly oslobodenjeGodina: number }
   /**
    * Діяльність і місце не задані, а без них застосовність не визначена.
    *

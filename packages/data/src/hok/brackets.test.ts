@@ -4,7 +4,8 @@ import type { HokScenario } from './types.ts'
 import { hokFormula } from './workbook.ts'
 
 const PREGLED = 'PREGLED MOGUĆNOSTI '
-const at = (scenario: HokScenario, cell: string) => ({ scenario, sheet: PREGLED, cell })
+const SCENARIO: HokScenario = 'announced-2027'
+const at = (cell: string) => ({ scenario: SCENARIO, sheet: PREGLED, cell })
 
 describe('parseRazredChain', () => {
   it('розбирає ланцюг IF у таблицю розрядів', () => {
@@ -17,26 +18,17 @@ describe('parseRazredChain', () => {
   })
 
   it('витягає таблицю паушального податку чинного закону просто з файлу HOK', () => {
-    const rows = parseRazredChain(hokFormula(at('in-force-2026', 'C13')))
+    const rows = parseRazredChain(hokFormula(at('C13')))
 
-    // Верхня межа розряду × 15% (тобто 1 − priznati izdatak 85%) × 12%.
+    // Паушальний dohodak розряду × 12 % (ZPD čl. 82.a): 1 695 / 2 295 / 2 985 /
+    // 4 590 / 6 000 / 15 000 / 27 000 → 203,40 / 275,40 / 358,20 / 550,80 /
+    // 720 / 1 800 / 3 240.
     expect(rows).toEqual([
       { gornjaGranica: '11300', iznos: '203.4' },
       { gornjaGranica: '15300', iznos: '275.4' },
       { gornjaGranica: '19900', iznos: '358.2' },
       { gornjaGranica: '30600', iznos: '550.8' },
       { gornjaGranica: '40000', iznos: '720' },
-      { gornjaGranica: '50000', iznos: '900' },
-      { gornjaGranica: '60000', iznos: '1080' },
-    ])
-  })
-
-  it('показує, що заплановані зміни чіпають лише два верхні розряди', () => {
-    const inForce = parseRazredChain(hokFormula(at('in-force-2026', 'C13')))
-    const announced = parseRazredChain(hokFormula(at('announced-2027', 'C13')))
-
-    expect(announced.slice(0, 5)).toEqual(inForce.slice(0, 5))
-    expect(announced.slice(5)).toEqual([
       { gornjaGranica: '50000', iznos: '1800' },
       { gornjaGranica: '60000', iznos: '3240' },
     ])
@@ -48,7 +40,7 @@ describe('parseRazredChain', () => {
 
   it('не приймає одиничну умову за таблицю', () => {
     // Реальна комірка D13 книги HOK: porez na dobit, жодних розрядів.
-    expect(parseRazredChain(hokFormula(at('in-force-2026', 'D13')))).toEqual([])
+    expect(parseRazredChain(hokFormula(at('D13')))).toEqual([])
   })
 
   it('відмовляється, коли ланцюг порівнює різні комірки', () => {
@@ -56,9 +48,9 @@ describe('parseRazredChain', () => {
   })
 
   it('відмовляється, коли сума розряду задана виразом', () => {
-    // Так виглядає ланцюг внесків у сценарії запланованих змін: межі ті самі,
+    // Так виглядає ланцюг внесків HOK: межі ті самі, що в таблиці податку,
     // але суми — вирази від prosječna plaća, тож потрібен інший розбір.
-    expect(() => parseRazredChain(hokFormula(at('announced-2027', 'C5')))).toThrow(/задана виразом/)
+    expect(() => parseRazredChain(hokFormula(at('C5')))).toThrow(/задана виразом/)
   })
 
   it('відмовляється, коли межі розрядів не зростають', () => {

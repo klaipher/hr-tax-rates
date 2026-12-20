@@ -100,11 +100,6 @@ export interface UlazDrugeDjelatnosti {
    * означало б тихо забрати пільгу в того, кому вона належить.
    */
   readonly dob: number | undefined
-  /**
-   * Чи обрт у перших двох роках від **першого** впису в `Obrtni registar` —
-   * `čl. 15.` Odluke звільняє такий від `komorski doprinos`.
-   */
-  readonly noviObrt: boolean
 }
 
 /**
@@ -465,10 +460,7 @@ const stranaObrta = (
   // тому самому вході, різниця лише в тому, чи є найм.
   const usteda = ustedaNaDoprinosima(ishod.izracun.doprinosi, doprinosi)
 
-  const komorski = kaoDavanje(
-    NAZIVI_DAVANJA.komorski,
-    komorskiDoprinos({ uPrveDvijeGodine: ulaz.noviObrt }, podloga.komorskiDoprinos),
-  )
+  const komorski = kaoDavanje(NAZIVI_DAVANJA.komorski, komorskiDoprinos(podloga.komorskiDoprinos))
   const iznosKomorskog = komorski.status === 'obračunato' ? komorski.godisnjiIznos : zero('EUR')
 
   const baza = ulaz.godisnjiPrimitakObrta

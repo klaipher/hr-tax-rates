@@ -1,12 +1,11 @@
-// Правила ще не проходять через `index.ts` пакета: барель належить злиттю
-// гілок. Після нього імпорт стане пакетним, шлях — зникне.
 import {
   assertMatchesHok,
-  drugaDjelatnost2026,
+  drugaDjelatnost2027,
   type HokCellRef,
   hokFormula,
-  pretpostavke2026,
-  ruleset2026,
+  pretpostavke2027,
+  ruleset2027,
+  sProsjecnomPlacom,
 } from '@hr-tax/data'
 import type Decimal from 'decimal.js'
 import { describe, expect, it } from 'vitest'
@@ -24,25 +23,25 @@ import { doprinosiUzRadniOdnos, ustedaNaDoprinosima } from './uz-radni-odnos.ts'
  * ані `primitak`, ані розрядів — лише база, ставки і стеля.
  */
 
-const podloga2026: Podloga = { ruleset: ruleset2026, pretpostavke: pretpostavke2026 }
+const podloga2027: Podloga = { ruleset: ruleset2027, pretpostavke: pretpostavke2027 }
 
 const uzRadDohodak = (godisnjiDohodak: Decimal.Value) =>
   doprinosiUzRadniOdnos(
     { vrsta: 'dohodak', godisnjaOsnovica: eur(godisnjiDohodak) },
-    drugaDjelatnost2026,
-    pretpostavke2026,
+    drugaDjelatnost2027,
+    pretpostavke2027,
   )
 
 const uzRadPausal = (godisnjiPausalniDohodak: Decimal.Value) =>
   doprinosiUzRadniOdnos(
     { vrsta: 'pausalni-dohodak', godisnjaOsnovica: eur(godisnjiPausalniDohodak) },
-    drugaDjelatnost2026,
-    pretpostavke2026,
+    drugaDjelatnost2027,
+    pretpostavke2027,
   )
 
 /** `paušalni dohodak` розряду — база, яку модифікатор бере в паушалу. */
 const pausalniDohodak = (godisnjiPrimitak: Decimal.Value) => {
-  const ishod = izracunajPausalniObrt(eur(godisnjiPrimitak), podloga2026)
+  const ishod = izracunajPausalniObrt(eur(godisnjiPrimitak), podloga2027)
   if (ishod.status !== 'izracunato') throw new Error('Паушал недоступний')
   return jediniPorez(ishod.izracun).poreznaOsnovica
 }
@@ -50,8 +49,8 @@ const pausalniDohodak = (godisnjiPrimitak: Decimal.Value) => {
 describe('doprinosiUzRadniOdnos', () => {
   describe('база', () => {
     it('рахує внески з річного dohodak, а не з osnovica за prosječna plaća', () => {
-      // 10 000,00 × 17,5%. Звичайний обрт на дохідок платив би 1 295,45 ×
-      // 36,5% × 12 = 5 674,07 незалежно від того, скільки заробив.
+      // 10 000,00 × 17,5%. Звичайний обрт на дохідок платив би 1 407,90 ×
+      // 36,5% × 12 = 6 166,60 незалежно від того, скільки заробив.
       const doprinosi = uzRadDohodak('10000')
 
       expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('10000.00')
@@ -80,59 +79,74 @@ describe('doprinosiUzRadniOdnos', () => {
 
   describe('стеля річної osnovica', () => {
     it('зрізає базу з dohodak до prosječna plaća × 0,65 × 12', () => {
-      // 1 993,00 × 0,65 × 12 = 15 545,40 — та сама сума, що її друкує
-      // Naredba (NN 150/25, čl. 12.).
+      // 2 166,00 × 0,65 × 12 = 16 894,80.
       const doprinosi = uzRadDohodak('30000')
 
-      expect(toCentString(doprinosi.gornjaGranica?.iznos ?? eur(0))).toBe('15545.40')
-      expect(doprinosi.gornjaGranica?.primijenjena).toBe(true)
-      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('15545.40')
-      // 15 545,40 × 17,5%.
-      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('2720.45')
+      expect(toCentString(doprinosi.gornjaGranica.iznos)).toBe('16894.80')
+      expect(doprinosi.gornjaGranica.primijenjena).toBe(true)
+      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('16894.80')
+      // 16 894,80 × 17,5% = 2 956,59.
+      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('2956.59')
     })
 
     it('рівно на стелі ще не зрізає', () => {
-      const doprinosi = uzRadDohodak('15545.40')
+      const doprinosi = uzRadDohodak('16894.80')
 
-      expect(doprinosi.gornjaGranica?.primijenjena).toBe(false)
-      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('15545.40')
+      expect(doprinosi.gornjaGranica.primijenjena).toBe(false)
+      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('16894.80')
     })
 
     it('нижче стелі лишає базу як є і показує саму стелю', () => {
       const doprinosi = uzRadDohodak('10000')
 
-      expect(doprinosi.gornjaGranica?.primijenjena).toBe(false)
-      expect(toCentString(doprinosi.gornjaGranica?.iznos ?? eur(0))).toBe('15545.40')
+      expect(doprinosi.gornjaGranica.primijenjena).toBe(false)
+      expect(toCentString(doprinosi.gornjaGranica.iznos)).toBe('16894.80')
     })
 
     it('веде стелю до статті, яка її встановлює', () => {
-      expect(uzRadDohodak('30000').gornjaGranica?.izvor.article).toBe('čl. 186. st. 5.')
+      expect(uzRadDohodak('30000').gornjaGranica.izvor.article).toBe('čl. 186. st. 5.')
     })
 
-    it('до паушальної бази стелі не застосовує — закон її для неї не встановлює', () => {
-      // `čl. 186. st. 5.` називає лише `st. 1.` і `st. 2.` статті 185.
-      // Паушальна база — це `st. 3.`, і стелі в неї немає. Практично вона
-      // й не потрібна: найвищий `paušalni dohodak` — 9 000 €.
-      const doprinosi = uzRadPausal('9000')
+    it('до паушальної бази стелю застосовує так само (NN 142/26)', () => {
+      // `čl. 186. st. 5.` після NN 142/26 охоплює й паушальну базу. Розряд 7
+      // має `paušalni dohodak` 27 000 € — він упирається в стелю.
+      const doprinosi = uzRadPausal('27000')
 
-      expect(doprinosi.gornjaGranica).toBeUndefined()
-      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('9000.00')
+      expect(doprinosi.gornjaGranica.primijenjena).toBe(true)
+      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('16894.80')
+      // 16 894,80 × 17,5% = 2 956,59.
+      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('2956.59')
     })
 
-    it('не бере стелю з HOK: там вона порахована зі старої prosječna plaća', () => {
-      // Розбіжність уже в реєстрі (`stale-contribution-cap-for-second-activity`),
-      // і поки формула HOK така, наше число мусить бути іншим — інакше ми
-      // успадкували б чужу помилку (ADR-0003).
+    it('розряд 6 (15 000 €) ще під стелею — паушальна база лишається цілою', () => {
+      const doprinosi = uzRadPausal('15000')
+
+      expect(doprinosi.gornjaGranica.primijenjena).toBe(false)
+      expect(toCentString(doprinosi.godisnjaOsnovica)).toBe('15000.00')
+      // 15 000 × 17,5% = 2 625,00.
+      expect(toCentString(doprinosi.ukupnoGodisnje)).toBe('2625.00')
+    })
+
+    it('збігається зі стелею HOK, коли підставити його прогноз prosječna plaća', () => {
+      // Формула HOK (E20) тримає стелю 17 004 = 2 180 × 0,65 × 12, де 2 180 —
+      // власний прогноз HOK. Наша стеля стоїть на опублікованих 2 166 (NN 136/26),
+      // тож числа різні; але на 2 180 мусять зійтися до цента. Тут і лише тут
+      // тест-локальна podloga з 2 180.
       const formula = hokFormula({
-        scenario: 'in-force-2026',
+        scenario: 'announced-2027',
         sheet: 'PREGLED MOGUĆNOSTI ',
         cell: 'E20',
       })
-
-      expect(formula).toContain('14024.4')
-      expect(toCentString(uzRadDohodak('30000').gornjaGranica?.iznos ?? eur(0))).not.toBe(
-        '14024.40',
+      const hokovaPlaca = sProsjecnomPlacom(pretpostavke2027, 2180)
+      const naHokovij = doprinosiUzRadniOdnos(
+        { vrsta: 'dohodak', godisnjaOsnovica: eur('30000') },
+        drugaDjelatnost2027,
+        hokovaPlaca,
       )
+
+      expect(formula).toContain('17004')
+      expect(toCentString(naHokovij.gornjaGranica.iznos)).toBe('17004.00')
+      expect(toCentString(uzRadDohodak('30000').gornjaGranica.iznos)).toBe('16894.80')
     })
   })
 
@@ -164,43 +178,44 @@ describe('doprinosiUzRadniOdnos', () => {
 
   describe('наскільки менше платить той, хто працює за наймом', () => {
     it('рахує різницю зі звичайними внесками режиму', () => {
-      const ishod = izracunajPausalniObrt(eur('20000'), podloga2026)
+      const ishod = izracunajPausalniObrt(eur('20000'), podloga2027)
       if (ishod.status !== 'izracunato') throw new Error('Паушал недоступний')
       const { doprinosi } = ishod.izracun
       const porez = jediniPorez(ishod.izracun)
 
       const uzRad = doprinosiUzRadniOdnos(
         { vrsta: 'pausalni-dohodak', godisnjaOsnovica: porez.poreznaOsnovica },
-        drugaDjelatnost2026,
-        pretpostavke2026,
+        drugaDjelatnost2027,
+        pretpostavke2027,
       )
 
-      // 3 491,736 звичайних проти 4 590,00 × 17,5% = 803,25.
-      expect(toCentString(ustedaNaDoprinosima(doprinosi, uzRad))).toBe('2688.49')
+      // 3 794,832 звичайних (0,4 × 2 166 × 12 × 36,5 %) проти
+      // 4 590,00 × 17,5% = 803,25.
+      expect(toCentString(ustedaNaDoprinosima(doprinosi, uzRad))).toBe('2991.58')
     })
 
     it('лишається виграшем навіть на верхньому розряді паушалу', () => {
-      // Паушал платить ті самі внески в кожному розряді, а друга
-      // діяльність — відсоток від бази. Зрівнялися б вони аж на
-      // `paušalni dohodak` 19 952,78 €, а найвищий розряд дає 9 000 €,
-      // тож із наймом внески менші завжди — питання лише наскільки.
-      const ishod = izracunajPausalniObrt(eur('60000'), podloga2026)
+      // Звичайні внески не менші за 3 794,83 €, а з наймом база не вища за
+      // стелю: 16 894,80 × 17,5% = 2 956,59. Тож виграш є завжди; зрівнялися
+      // б вони лише на базі 3 794,83 / 0,175 = 21 684 €, яку стеля не пускає.
+      const ishod = izracunajPausalniObrt(eur('60000'), podloga2027)
       if (ishod.status !== 'izracunato') throw new Error('Паушал недоступний')
       const { doprinosi } = ishod.izracun
       const porez = jediniPorez(ishod.izracun)
 
       const uzRad = doprinosiUzRadniOdnos(
         { vrsta: 'pausalni-dohodak', godisnjaOsnovica: porez.poreznaOsnovica },
-        drugaDjelatnost2026,
-        pretpostavke2026,
+        drugaDjelatnost2027,
+        pretpostavke2027,
       )
 
-      // 3 491,736 − 9 000,00 × 17,5%.
-      expect(toCentString(ustedaNaDoprinosima(doprinosi, uzRad))).toBe('1916.74')
+      // Розряд 7: koeficijent 0,5 → 0,5 × 2 166 × 12 × 36,5 % = 4 743,54;
+      // база 27 000 зрізана до 16 894,80 → 2 956,59. 4 743,54 − 2 956,59.
+      expect(toCentString(ustedaNaDoprinosima(doprinosi, uzRad))).toBe('1786.95')
     })
   })
 
-  describe('проти калькулятора HOK 2026', () => {
+  describe('проти калькулятора HOK 2027', () => {
     /**
      * Звірка одного числа з коміркою книги.
      *
@@ -210,7 +225,7 @@ describe('doprinosiUzRadniOdnos', () => {
      * твердження про `match` ловить і появу там запису.
      */
     const uHok = (cell: string, actual: Decimal) => {
-      const ref: HokCellRef = { scenario: 'in-force-2026', sheet: 'PREGLED MOGUĆNOSTI ', cell }
+      const ref: HokCellRef = { scenario: 'announced-2027', sheet: 'PREGLED MOGUĆNOSTI ', cell }
       return assertMatchesHok({ ...ref, actual: actual.toString() })
     }
 
@@ -221,8 +236,8 @@ describe('doprinosiUzRadniOdnos', () => {
      */
     const pausalUzRad = doprinosiUzRadniOdnos(
       { vrsta: 'pausalni-dohodak', godisnjaOsnovica: pausalniDohodak(0) },
-      drugaDjelatnost2026,
-      pretpostavke2026,
+      drugaDjelatnost2027,
+      pretpostavke2027,
     )
 
     it('річні внески паушалу з наймом сходяться (F20)', () => {
@@ -231,7 +246,7 @@ describe('doprinosiUzRadniOdnos', () => {
     })
 
     it('сума, що лишається обртнику за рік, сходиться (F21)', () => {
-      const ishod = izracunajPausalniObrt(eur(0), podloga2026)
+      const ishod = izracunajPausalniObrt(eur(0), podloga2027)
       if (ishod.status !== 'izracunato') throw new Error('Паушал недоступний')
 
       const netoZaOsobu = subtract(
