@@ -64,6 +64,19 @@ body {
   max-width: 46rem;
 }
 
+/* Посилання на сусідній калькулятор — не підзаголовок, а вказівник: темніший
+   текст і відступ відділяють його від опису цього калькулятора. */
+.zaglavlje .zaglavlje__susjedni {
+  margin-top: 0.7rem;
+  color: inherit;
+  font-size: 0.95rem;
+}
+.zaglavlje__susjedni a {
+  color: var(--naglasak);
+  font-weight: 600;
+  text-underline-offset: 0.15em;
+}
+
 /* Перемикач мови */
 
 .jezik {

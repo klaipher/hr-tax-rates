@@ -23,6 +23,7 @@ import { ProsjecnaPlaca } from './ProsjecnaPlaca.tsx'
 import { PODLOGA } from './podloga.ts'
 import { RezimKartica } from './RezimKartica.tsx'
 import { RidnaKrajina } from './RidnaKrajina.tsx'
+import { SUSJEDNI_KALKULATOR } from './susjedniKalkulator.ts'
 import { TablicaRazreda } from './TablicaRazreda.tsx'
 
 /**
@@ -127,6 +128,15 @@ export const App = () => {
         <div className="zaglavlje__tekst">
           <h1>{t.zaglavlje.naslov}</h1>
           <p>{t.zaglavlje.podnaslov}</p>
+          {/* Сусідній калькулятор на тому самому сайті. Питання в нього інше:
+              не «який режим обрати», а «скільки я віддаю з кожного джерела»,
+              коли джерел двоє одночасно (ADR-0006). Стоїть у шапці, а не в
+              підвалі: людина з наймом мусить побачити його до того, як
+              почне вводити числа не в той калькулятор. */}
+          <p className="zaglavlje__susjedni">
+            {t.zaglavlje.susjedniKalkulator}{' '}
+            <a href={SUSJEDNI_KALKULATOR}>{t.zaglavlje.susjedniKalkulatorPoveznica}</a>
+          </p>
         </div>
         <LanguageSwitcher />
       </header>
@@ -242,13 +252,6 @@ export const App = () => {
             застосовані. */}
         <p>
           <IzvorStatistike izvor={prosjecnaPlaca.source} />
-        </p>
-        {/* Сусідній калькулятор на тому самому сайті. Питання в нього інше:
-            не «який режим обрати», а «скільки я віддаю з кожного джерела»,
-            коли джерел двоє одночасно (ADR-0006). */}
-        <p>
-          {t.pretpostavke.susjedniKalkulator}{' '}
-          <a href="druga-djelatnost/">{t.pretpostavke.susjedniKalkulatorPoveznica}</a>
         </p>
       </footer>
     </main>

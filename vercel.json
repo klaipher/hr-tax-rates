@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm -r build",
+  "buildCommand": "pnpm --filter @hr-tax/web build && BASE_PATH=/druga-djelatnost/ pnpm --filter @hr-tax/druga-djelatnost build && cp -R apps/druga-djelatnost/dist apps/web/dist/druga-djelatnost",
   "outputDirectory": "apps/web/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/druga-djelatnost/(.*)", "destination": "/druga-djelatnost/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

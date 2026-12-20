@@ -42,6 +42,9 @@ export const en: Dictionary = {
   },
 
   zaglavlje: {
+    susjedniKalkulator:
+      'Employed and running an obrt alongside? That is druga djelatnost — a different contribution base and half the rates. Separate calculator:',
+    susjedniKalkulatorPoveznica: 'obrt alongside employment',
     naslov: 'Croatian tax regimes',
     podnaslov:
       'One annual primitak (receipts) — every regime at once, with a link to the article of ' +
@@ -94,6 +97,8 @@ export const en: Dictionary = {
       '15 August gives five months, not four.',
     uzRadniOdnos: 'I run the obrt alongside employment',
     uzRadniOdnosPrijevod: 'druga djelatnost — a different contribution rate and an annual base',
+    susjedniKalkulator:
+      'How much of it comes off the plaća and how much off the obrt — a separate calculator:',
     olaksicaMladih: 'Young-worker relief',
     olaksicaMladihPrijevod:
       'olakšica za mlade — refunded next year with the annual assessment, not in your payslip',
@@ -389,9 +394,6 @@ export const en: Dictionary = {
   },
 
   pretpostavke: {
-    susjedniKalkulator:
-      'Employed and running an obrt alongside? That is druga djelatnost — a different contribution base and half the rates. Separate calculator:',
-    susjedniKalkulatorPoveznica: 'obrt alongside employment',
     objasnjenjeNaslov: 'Where this figure comes from, and why it sits apart from the rules',
     naslov: 'Assumptions',
     godina: (godina: string) => `The rules are those in force for ${godina}.`,

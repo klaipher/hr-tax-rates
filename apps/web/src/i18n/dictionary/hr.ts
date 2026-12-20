@@ -42,6 +42,9 @@ export const hr: Dictionary = {
   },
 
   zaglavlje: {
+    susjedniKalkulator:
+      'Radite u radnom odnosu i vodite obrt uz njega? To je druga djelatnost — druga osnovica doprinosa i upola niže stope. Zaseban izračun:',
+    susjedniKalkulatorPoveznica: 'obrt uz radni odnos',
     naslov: 'Porezni režimi u Hrvatskoj',
     podnaslov:
       'Jedan godišnji primitak — svi režimi odjednom, uz poveznicu na članak zakona iza ' +
@@ -93,6 +96,7 @@ export const hr: Dictionary = {
       '15. kolovoza daje pet mjeseci, a ne četiri.',
     uzRadniOdnos: 'Obrt vodim uz radni odnos',
     uzRadniOdnosPrijevod: 'druga djelatnost — druga stopa doprinosa i godišnja osnovica',
+    susjedniKalkulator: 'Koliko od toga ide iz plaće, a koliko iz obrta — zaseban izračun:',
     olaksicaMladih: 'Olakšica za mlade',
     olaksicaMladihPrijevod: 'vraća se godišnjim obračunom sljedeće godine, a ne u platnoj listi',
     olaksicaMladihIzbor: {
@@ -378,9 +382,6 @@ export const hr: Dictionary = {
   },
 
   pretpostavke: {
-    susjedniKalkulator:
-      'Radite u radnom odnosu i vodite obrt uz njega? To je druga djelatnost — druga osnovica doprinosa i upola niže stope. Zaseban izračun:',
-    susjedniKalkulatorPoveznica: 'obrt uz radni odnos',
     objasnjenjeNaslov: 'Odakle taj iznos i zašto stoji odvojeno od pravila',
     naslov: 'Pretpostavke',
     godina: (godina: string) => `Pravila su na snazi za ${godina}. godinu.`,

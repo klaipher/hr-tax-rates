@@ -65,6 +65,9 @@ export const uk = {
   },
 
   zaglavlje: {
+    susjedniKalkulator:
+      'Працюєте за наймом і ведете обрт паралельно? Це druga djelatnost — інша база внесків і вдвічі менші ставки. Окремий розрахунок:',
+    susjedniKalkulatorPoveznica: 'обрт поряд із наймом',
     naslov: 'Податкові режими Хорватії',
     podnaslov:
       'Один річний primitak (надходження) — усі режими одразу, з посиланням на статтю за ' +
@@ -118,6 +121,7 @@ export const uk = {
       '15 серпня дає п’ять місяців, а не чотири.',
     uzRadniOdnos: 'Веду обрт паралельно з роботою за наймом',
     uzRadniOdnosPrijevod: 'druga djelatnost — інша ставка внесків і річна база',
+    susjedniKalkulator: 'Скільки з цього піде з plaća, а скільки з обрту, — окремий розрахунок:',
     olaksicaMladih: 'Пільга для молоді',
     olaksicaMladihPrijevod:
       'olakšica za mlade — повертається наступного року річним звітом, а не в платіжці',
@@ -431,9 +435,6 @@ export const uk = {
   },
 
   pretpostavke: {
-    susjedniKalkulator:
-      'Працюєте за наймом і ведете обрт паралельно? Це druga djelatnost — інша база внесків і вдвічі менші ставки. Окремий розрахунок:',
-    susjedniKalkulatorPoveznica: 'обрт поряд із наймом',
     objasnjenjeNaslov: 'Звідки це число і чому воно окремо від правил',
     naslov: 'Припущення',
     godina: (godina: string) => `Правила чинні на ${godina} рік.`,

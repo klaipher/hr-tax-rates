@@ -31,6 +31,7 @@ import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { Izvor } from './Izvor.tsx'
 import { useI18n } from './i18n/context.tsx'
+import { SUSJEDNI_KALKULATOR } from './susjedniKalkulator.ts'
 
 /**
  * Що людина знає про своє приміщення в культурному добрі.
@@ -855,6 +856,14 @@ export const Forma = ({ stanje, onPromjena }: Props) => {
           },
           t.unos.uzRadniOdnosPrijevod,
         )}
+        {/* Тут режими порівнюються, а розклад «скільки з plaća, скільки з
+            обрту» — питання сусіднього калькулятора. Посилання стоїть біля
+            прапорця, бо саме його ставить людина, якій той калькулятор
+            потрібен. */}
+        <p className="razlog">
+          {t.unos.susjedniKalkulator}{' '}
+          <a href={SUSJEDNI_KALKULATOR}>{t.zaglavlje.susjedniKalkulatorPoveznica}</a>
+        </p>
 
         <h3 className="forma__podnaslov">{t.unos.djelatnostNaslov}</h3>
         <p className="forma__prijevod">{t.unos.djelatnostPrijevod}</p>
