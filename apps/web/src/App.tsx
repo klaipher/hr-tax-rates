@@ -28,13 +28,11 @@ import { HASH_DETALJA, useStranica } from './stranica.ts'
 import { SUSJEDNI_KALKULATOR } from './susjedniKalkulator.ts'
 import { TablicaRazreda } from './TablicaRazreda.tsx'
 
-/**
- * Стеля повзунка. Далеко за порогом паушалу навмисно: вище нього режими не
- * зникають, а міняються місцями, і саме це має бути видно.
- */
+/** Верхня межа поля: далеко за порогом паушалу, бо вище режими не зникають, а міняються місцями. */
 const NAJVISI_PRIMITAK = 200_000
 const KORAK = 100
-const POCETNI_PRIMITAK = 20_000
+/** Рівно на межі шостого розряду: видно і паушал, і те, що за ним. */
+const POCETNI_PRIMITAK = 50_000
 
 /** Термін, що стоїть власним елементом, канонічно хорватський у кожній локалі. */
 const PROSJECNA_PLACA = 'prosječna plaća'
@@ -91,7 +89,7 @@ export const App = () => {
    * Усе, що форма знає про платника, крім самого `primitak`.
    *
    * Окремо від нього навмисно: точки перевороту від поточного `primitak` не
-   * залежать узагалі, тож перерахунок на кожен рух повзунка був би марним.
+   * залежать узагалі, тож перерахунок на кожну зміну суми був би марним.
    */
   const okolnosti = useMemo((): Omit<UnosUsporedbe, 'godisnjiPrimitak'> => {
     const jedinica = jedinicaBySifra(forma.sifraJedinice)
@@ -195,9 +193,10 @@ export const App = () => {
             й відформатована сума — те саме двічі, і незрозуміло, яке з них
             справжнє. Тепер редагується саме те, що видно.
 
-            Повзунок лишається під ним: він добрий, щоб побачити форму
-            кривої, але на 200 000 € крок у 100 € робить його непридатним
-            для точного значення.
+
+            Повзунка немає: на 200 000 € крок у 100 € робив його непридатним
+            для точного значення, а тягнути його через межу 60 000 € означало
+            ловити смугу, що стрибала разом із розкладкою.
           */}
           <span className="unos__redak">
             <input
@@ -220,23 +219,6 @@ export const App = () => {
               €
             </span>
           </span>
-
-          <input
-            className="unos__klizac"
-            type="range"
-            aria-label={t.unos.oznaka}
-            min={0}
-            max={NAJVISI_PRIMITAK}
-            step={KORAK}
-            value={godisnjiPrimitak}
-            onChange={(event) => {
-              setGodisnjiPrimitak(Number(event.target.value))
-            }}
-          />
-          <p className="unos__skala">
-            <span>{format.eur(eur(0))}</span>
-            <span>{format.eur(eur(NAJVISI_PRIMITAK))}</span>
-          </p>
         </section>
 
         {/* Обрив стоїть поруч із самим полем: рішення «брати ще один
