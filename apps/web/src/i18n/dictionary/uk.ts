@@ -402,19 +402,6 @@ export const uk = {
     },
   },
 
-  obriv: {
-    naslov: 'Межа розряду попереду',
-    samoPausal: 'паушальний обрт',
-    doGranice: (doGranice: string, granica: string) =>
-      `До межі ${granica} лишилося ${doGranice} річного primitak.`,
-    skok: (ukupno: string, porez: string, doprinosi: string) =>
-      `Один євро понад неї коштує ${ukupno} на рік: ${porez} податку і ${doprinosi} внесків.`,
-    odSljedeceGodine:
-      'Внески зростуть не цього року, а з наступного: koeficijent береться з PO-SD за рік, ' +
-      'у якому межу перетнули. Уже сплачені місяці не перераховуються.',
-    krajRezima: 'За цією межею паушального режиму немає взагалі — далі обов’язковий облік.',
-  },
-
   tablica: {
     naslov: 'Усі розряди одразу',
     prijevod:

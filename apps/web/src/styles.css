@@ -320,60 +320,6 @@
   }
 }
 
-/* --- обрив розряду -------------------------------------------------------- */
-
-.obriv {
-  margin-block: 0;
-  padding: 0.95rem 1.1rem 1rem;
-  background: var(--tlo-kartica);
-  border: 1px solid var(--rub);
-  border-radius: var(--r-kartica);
-}
-
-/* Близько до межі — бурштин, і рамкою, а не самим лише кольором тла: різниця
-   має лишатися видимою й тим, хто кольору не розрізняє. */
-.obriv--blizu {
-  border-color: var(--upozorenje-rub);
-  background: var(--upozorenje-tlo);
-}
-
-.obriv__naslov {
-  margin: 0;
-  font-size: var(--t-malo);
-  font-weight: 600;
-  color: var(--tekst-prigušen);
-}
-
-.obriv--blizu .obriv__naslov {
-  color: var(--upozorenje);
-}
-
-/* Коробка межі розряду підписана режимом: межі має лише паушал. */
-.obriv__opseg {
-  display: block;
-  margin-top: 0.1rem;
-  font-size: var(--t-sitno);
-  font-weight: 400;
-  color: var(--tekst-prigušen);
-}
-
-.obriv__odstup {
-  margin: 0.55rem 0 0;
-  font-size: var(--t-tijelo);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.obriv__skok {
-  margin: 0.4rem 0 0;
-  font-size: var(--t-malo);
-  font-variant-numeric: tabular-nums;
-}
-
-.obriv .razlog {
-  margin-top: 0.4rem;
-}
-
 /* --- точки перевороту ----------------------------------------------------- */
 
 .preokret {

@@ -350,19 +350,6 @@ export const hr: Dictionary = {
     },
   },
 
-  obriv: {
-    naslov: 'Granica razreda je pred vama',
-    samoPausal: 'paušalni obrt',
-    doGranice: (doGranice: string, granica: string) =>
-      `Do granice ${granica} ostalo je ${doGranice} godišnjeg primitka.`,
-    skok: (ukupno: string, porez: string, doprinosi: string) =>
-      `Jedan euro preko nje stoji ${ukupno} godišnje: ${porez} poreza i ${doprinosi} doprinosa.`,
-    odSljedeceGodine:
-      'Doprinosi rastu od sljedeće godine, a ne ove: koeficijent se uzima iz PO-SD-a za godinu ' +
-      'u kojoj je granica prijeđena. Već plaćeni mjeseci ne preračunavaju se.',
-    krajRezima: 'Iza te granice paušalnog režima nema uopće — dalje slijede poslovne knjige.',
-  },
-
   tablica: {
     naslov: 'Svi razredi odjednom',
     prijevod:

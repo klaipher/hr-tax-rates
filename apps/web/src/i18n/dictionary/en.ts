@@ -360,19 +360,6 @@ export const en: Dictionary = {
     },
   },
 
-  obriv: {
-    naslov: 'A razred boundary lies ahead',
-    samoPausal: 'flat-rate obrt',
-    doGranice: (doGranice: string, granica: string) =>
-      `${doGranice} of annual primitak left before the ${granica} boundary.`,
-    skok: (ukupno: string, porez: string, doprinosi: string) =>
-      `One euro past it costs ${ukupno} a year: ${porez} of tax and ${doprinosi} of contributions.`,
-    odSljedeceGodine:
-      'Contributions rise from next year, not this one: the koeficijent is taken from the PO-SD ' +
-      'for the year in which the boundary was crossed. Months already paid are not recomputed.',
-    krajRezima: 'Past this boundary the paušalni regime does not exist at all — books follow.',
-  },
-
   tablica: {
     naslov: 'Every razred at once',
     prijevod:

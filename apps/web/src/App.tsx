@@ -18,7 +18,6 @@ import { LanguageSwitcher } from './i18n/LanguageSwitcher.tsx'
 import { Prijevod } from './i18n/Prijevod.tsx'
 import { Izvori } from './izvori/index.ts'
 import { Kalendar } from './Kalendar.tsx'
-import { Obriv } from './Obriv.tsx'
 import { Pdv } from './Pdv.tsx'
 import { ProsjecnaPlaca } from './ProsjecnaPlaca.tsx'
 import { PODLOGA } from './podloga.ts'
@@ -224,10 +223,6 @@ export const App = () => {
             </span>
           </span>
         </section>
-
-        {/* Обрив стоїть поруч із самим полем: рішення «брати ще один
-            контракт» ухвалюють тут, а не на картці режиму. */}
-        <Obriv godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
       </div>
 
       {/*
