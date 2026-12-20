@@ -28,6 +28,19 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   en: 'English',
 }
 
+/**
+ * Коротка мітка мови для перемикача в шапці.
+ *
+ * Дві латинські літери, як на більшості сайтів: «UA», а не «UK» — ISO-код
+ * української читається як Велика Британія. Повна назва лишається для
+ * читалки екрана й підказки.
+ */
+export const LOCALE_CODES: Record<Locale, string> = {
+  uk: 'UA',
+  hr: 'HR',
+  en: 'EN',
+}
+
 const jeLocale = (kandidat: string): kandidat is Locale =>
   LOCALES.some((locale) => locale === kandidat)
 

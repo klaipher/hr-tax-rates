@@ -263,11 +263,15 @@ summary {
   дає, на відміну від `100vw` там, де є смуга прокрутки.
 */
 .zaglavlje {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem 2rem;
+  /*
+    Три риски — ліворуч від заголовка, мова — праворуч. Сітка, а не flex із
+    переносом: інакше вузький рядок кнопок сповзав під текст.
+  */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "menu tekst alati";
+  align-items: start;
+  gap: 1rem 1.25rem;
   padding-block: 2.25rem 2.5rem;
   color: var(--ljuska-tekst);
   border-image: conic-gradient(var(--ljuska) 0 0) fill 0 / / 0 100vmax;
@@ -303,8 +307,17 @@ summary {
   outline-color: var(--ljuska-naglasak);
 }
 
+.zaglavlje > .bocna__otvori {
+  grid-area: menu;
+}
+
 .zaglavlje__tekst {
+  grid-area: tekst;
   min-width: 0;
+}
+
+.zaglavlje__alati {
+  grid-area: alati;
 }
 
 @media (max-width: 40rem) {
@@ -314,6 +327,18 @@ summary {
 
   .zaglavlje h1 {
     font-size: 1.75rem;
+  }
+
+  /* На вузькому екрані меню й мова — окремим рядком над заголовком. */
+  .zaglavlje {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "menu alati"
+      "tekst tekst";
+  }
+
+  .zaglavlje__alati {
+    justify-self: end;
   }
 }
 
@@ -380,11 +405,12 @@ summary {
   min-width: 0;
 }
 
-/* --- бокова панель параметрів --------------------------------------------- */
+/* --- панель параметрів -------------------------------------------------- */
 
 /*
-  Висувна панель (див. `BocnaPloca.tsx`). Браузерні стилі діалогу — рамка,
-  центрування, власне тло — зняті: це аркуш, що виїжджає з лівого краю.
+  Модалка на весь екран (див. `BocnaPloca.tsx`). Браузерні стилі діалогу —
+  рамка, центрування, обмеження розміру — зняті: панель займає вікно цілком,
+  а форма всередині стоїть колонкою читабельної ширини посередині.
 */
 .bocna {
   margin: 0;
@@ -393,54 +419,18 @@ summary {
   border: 0;
 }
 
-.bocna__zaglavlje {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.25rem;
-}
-
-.bocna__naslov {
-  margin: 0;
-  font-size: var(--t-podnaslov);
-}
-
-.bocna .forma {
-  margin-block: 0;
-}
-
-/* Перший підзаголовок форми стоїть одразу під назвою панелі, а не через
-   розділовий відступ між групами. */
-.bocna .forma > .forma__podnaslov:first-child {
-  margin-top: 1rem;
-}
-
-.bocna .polje {
-  max-width: none;
-}
-
-/* `hidden` мусить перемагати `display` нижче: на «Подробицях» кнопки немає. */
-.bocna__otvori[hidden] {
-  display: none;
-}
-
-/*
-  Висувна панель зліва на всю висоту — на будь-якій ширині. Тінь тут робоча: панель лежить над
-  сторінкою, і її край має читатися як край аркуша, а не лінія.
-*/
 .bocna:modal {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: min(26rem, 92vw);
+  inset: 0;
+  width: 100%;
+  max-width: none;
   height: 100dvh;
   max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--tlo);
-  border-right: 1px solid var(--rub-jaki);
-  box-shadow: 0.5rem 0 1.5rem -0.75rem oklch(0.2 0.03 260 / 40%);
   transition:
+    opacity var(--kretanje) var(--krivulja),
     translate var(--kretanje) var(--krivulja),
     overlay var(--kretanje) allow-discrete,
     display var(--kretanje) allow-discrete;
@@ -448,29 +438,41 @@ summary {
 
 @starting-style {
   .bocna:modal {
-    translate: -100% 0;
+    opacity: 0;
+    translate: 0 0.75rem;
   }
 }
 
+/* Під модалкою на весь екран сторінки не видно, тож тло лише гасить її
+   на час появи. */
 .bocna::backdrop {
-  background: oklch(0.18 0.03 262 / 45%);
+  background: var(--tlo);
 }
 
 .bocna__okvir {
-  min-height: 100%;
-  padding: 0 1.1rem 2rem;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: 0 1.25rem 3rem;
 }
 
-/* Заголовок панелі з кнопкою закриття лишається видимим, поки форму
-   гортають. */
+/* Заголовок із кнопкою закриття лишається видимим, поки форму гортають. */
 .bocna__zaglavlje {
   position: sticky;
   top: 0;
   z-index: 1;
-  margin-inline: -1.1rem;
-  padding: 0.75rem 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-inline: -1.25rem;
+  padding: 0.75rem 1.25rem;
   background: var(--tlo);
   border-bottom: 1px solid var(--rub);
+}
+
+.bocna__naslov {
+  margin: 0;
+  font-size: var(--t-naslov);
 }
 
 .bocna__zatvori {
@@ -497,48 +499,64 @@ summary {
   height: 1.25rem;
 }
 
+.bocna__vmist {
+  padding-top: 1rem;
+}
+
+.bocna .forma {
+  margin-block: 0;
+}
+
+/* Перший підзаголовок форми стоїть одразу під назвою панелі, а не через
+   розділовий відступ між групами. */
+.bocna .forma > .forma__podnaslov:first-child {
+  margin-top: 1rem;
+}
+
+.bocna .polje {
+  max-width: none;
+}
+
 /*
-  Кнопка параметрів висить у кутку весь час: картки довгі, а повертатися
-  нагору заради одного поля — та сама прокрутка туди й назад, від якої
-  панель і рятує. Колір шапки, бо це частина оболонки, а не вмісту.
+  Три риски в шапці. Квадратна ціль у 2.75rem — вхопна і пальцем; кольори
+  шапки, бо це частина оболонки, а не вмісту.
 */
 .bocna__otvori {
-  position: fixed;
-  right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom));
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding: 0.6rem 1.15rem 0.6rem 0.95rem;
-  font: inherit;
-  font-weight: 600;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   color: var(--ljuska-tekst);
-  background: var(--ljuska);
+  background: transparent;
   border: 1px solid var(--ljuska-rub);
-  border-radius: 999px;
-  box-shadow: 0 0.5rem 1.25rem -0.5rem oklch(0.18 0.04 262 / 55%);
+  border-radius: var(--r-kontrola);
   cursor: pointer;
 }
 
+.bocna__otvori:hover {
+  background: oklch(100% 0 0 / 8%);
+}
+
 .bocna__otvori:focus-visible {
-  outline-color: var(--naglasak);
-  outline-offset: 3px;
+  outline-color: var(--ljuska-naglasak);
+  outline-offset: 2px;
 }
 
-.bocna__znak {
-  width: 1.15rem;
-  height: 1.15rem;
+.bocna__otvori svg {
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
-.bocna__znak circle {
-  fill: var(--ljuska);
-}
-
-/* Під кнопкою не має ховатися останній рядок сторінки. */
-.stranica {
-  padding-bottom: 6rem;
+/*
+  На «Подробицях» кнопки немає, але її місце лишається: інакше заголовок
+  смикався б ліворуч-праворуч при кожному перемиканні вкладок. `hidden`
+  однаково прибирає її і з дерева доступності, і з порядку табуляції.
+*/
+.bocna__otvori[hidden] {
+  display: inline-grid;
+  visibility: hidden;
 }
 
 /* --- переклад поруч із хорватським терміном ------------------------------- */

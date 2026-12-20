@@ -7,7 +7,7 @@ import {
   uGranicama,
   ZADANA_PROSJECNA_PLACA,
 } from '@hr-tax/data'
-import { BocnaPloca } from '@hr-tax/dizajn/BocnaPloca.tsx'
+import { BocnaPloca, GumbPloce, useBocnaPloca } from '@hr-tax/dizajn/BocnaPloca.tsx'
 import type { PodlogaUsporedbe, RezimId, UnosUsporedbe } from '@hr-tax/engine'
 import { eur, usporediRezime } from '@hr-tax/engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -62,6 +62,7 @@ export const App = () => {
 
   const stranica = useStranica()
   const sadrzaj = useRef<HTMLDivElement>(null)
+  const ploca = useBocnaPloca()
   const prvaStranica = useRef(true)
 
   /*
@@ -150,6 +151,7 @@ export const App = () => {
   return (
     <main className="stranica">
       <header className="zaglavlje">
+        <GumbPloce ploca={ploca} oznaka={t.parametri.otvori} skrito={stranica === 'detalji'} />
         <div className="zaglavlje__tekst">
           <h1>{t.zaglavlje.naslov}</h1>
           <p>{t.zaglavlje.podnaslov}</p>
@@ -163,7 +165,9 @@ export const App = () => {
             <a href={SUSJEDNI_KALKULATOR}>{t.zaglavlje.susjedniKalkulatorPoveznica}</a>
           </p>
         </div>
-        <LanguageSwitcher />
+        <div className="zaglavlje__alati">
+          <LanguageSwitcher />
+        </div>
       </header>
 
       {/* Дві сторінки одного калькулятора: картки — тут, усе, що їх
@@ -227,14 +231,14 @@ export const App = () => {
       </div>
 
       {/*
-        Параметри — у висувній панелі за кнопкою на будь-якій ширині: їх
+        Параметри — у модалці на весь екран за трьома рисками в шапці: їх
         задають раз, а картки мають займати весь екран. На «Подробицях»
-        панелі немає зовсім — там параметри не міняють.
+        кнопки немає зовсім — там параметри не міняють.
       */}
       <div className="raspored">
         <BocnaPloca
+          ploca={ploca}
           naslov={t.parametri.naslov}
-          otvori={t.parametri.otvori}
           zatvori={t.parametri.zatvori}
           skrito={stranica === 'detalji'}
         >

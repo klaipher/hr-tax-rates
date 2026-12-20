@@ -1,5 +1,5 @@
 import { jedinicaBySifra, resolveStope, sProsjecnomPlacomPrethodneGodine } from '@hr-tax/data'
-import { BocnaPloca } from '@hr-tax/dizajn/BocnaPloca.tsx'
+import { BocnaPloca, GumbPloce, useBocnaPloca } from '@hr-tax/dizajn/BocnaPloca.tsx'
 import type { UlazDrugeDjelatnosti } from '@hr-tax/engine'
 import { eur, formatEur, izracunajDrugaDjelatnost } from '@hr-tax/engine'
 import { useMemo, useState } from 'react'
@@ -38,6 +38,7 @@ const SUSJEDNI_KALKULATOR: string = import.meta.env['VITE_SUSJEDNI_KALKULATOR'] 
 
 export const App = () => {
   const [forma, postaviFormu] = useState<StanjeForme>(POCETNO_STANJE)
+  const ploca = useBocnaPloca()
 
   const promijeni = (izmjena: Partial<StanjeForme>) => {
     postaviFormu((prijasnje) => ({ ...prijasnje, ...izmjena }))
@@ -73,7 +74,8 @@ export const App = () => {
   return (
     <main className="stranica">
       <header className="zaglavlje">
-        <div>
+        <GumbPloce ploca={ploca} oznaka="Параметри" />
+        <div className="zaglavlje__tekst">
           <h1>Обрт поряд із наймом</h1>
           <p>
             Ви працюєте за трудовим договором і паралельно ведете paušalni obrt. Для закону це не
@@ -86,15 +88,15 @@ export const App = () => {
 
       {/*
         Дві суми — нагорі й на всю ширину, як і в сусідньому калькуляторі:
-        це єдині входи, які крутять, дивлячись на відповідь. Решта — у боковій
-        панелі; на телефоні вона висувна, тож під сумами одразу йдуть картки.
+        це єдині входи, які крутять, дивлячись на відповідь. Решта — у панелі
+        за трьома рисками в шапці, тож під сумами одразу йдуть картки.
       */}
       <div className="vrh">
         <GlavniUnosi stanje={forma} promijeni={promijeni} />
       </div>
 
       <div className="raspored">
-        <BocnaPloca naslov="Параметри" otvori="Параметри" zatvori="Закрити параметри">
+        <BocnaPloca ploca={ploca} naslov="Параметри" zatvori="Закрити параметри">
           <Forma stanje={forma} promijeni={promijeni} />
         </BocnaPloca>
 
