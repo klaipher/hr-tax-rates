@@ -1,32 +1,26 @@
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 /**
- * Ширина, з якої параметри стоять поруч із результатом, а не висувною панеллю.
- * Та сама межа, що й у `osnova.css`: там вона вирішує розкладку, тут — поведінку.
- */
-const SIROKI_ZASLON = '(min-width: 62rem)'
-
-/**
- * Бокова панель параметрів.
+ * Бокова панель параметрів — висувна на будь-якій ширині.
  *
- * Один і той самий `<dialog>` на будь-якій ширині. На широкому екрані він
- * стоїть відкритим у потоці сторінки — звичайна бічна колонка. На вузькому
- * закритий, а кнопка відкриває його модально: висувна панель, за якою
- * сторінка недоступна. Модальність дає сам браузер — пастку фокуса, Escape,
- * тло, повернення фокуса на кнопку, — тож власних обробників для цього немає.
+ * Параметри задають раз, а дивляться весь час на картки. Постійна колонка
+ * забирала в них третину екрана, тож панель ховається за кнопкою
+ * «Параметри» і висувається зліва поверх сторінки. Модальність дає сам
+ * браузер — пастку фокуса, Escape, тло, повернення фокуса на кнопку, — тож
+ * власних обробників для цього немає. Картки за напівпрозорим тлом
+ * перераховуються наживо, поки панель відкрита.
  *
- * Елемент не перемонтовується при зміні ширини, лише перемикає режим. Інакше
- * разом із ним губився б і стан полів усередині: набрана назва міста,
- * розгорнуті секції.
+ * Закрита панель не розмонтовується: разом із нею губився б стан полів
+ * усередині — набрана назва міста, розгорнуті секції.
  *
- * Відкритим на широкому екрані він стає атрибутом `open`, а не `show()`:
- * `show()` переводить фокус у діалог, і сторінка щоразу при завантаженні
- * стрибала б до першого поля панелі.
+ * `skrito` прибирає й кнопку: на сторінці, де параметрів не міняють, їй
+ * нема чого пропонувати. Відкрита в цей момент панель закривається.
  */
 export const BocnaPloca = ({
   naslov,
   otvori,
   zatvori,
+  skrito = false,
   children,
 }: {
   /** Заголовок панелі — і назва діалогу для зчитувача екрана. */
@@ -35,6 +29,8 @@ export const BocnaPloca = ({
   readonly otvori: string
   /** Доступна назва кнопки закриття. */
   readonly zatvori: string
+  /** Сховати панель разом із кнопкою — на сторінці, де параметри не потрібні. */
+  readonly skrito?: boolean
   readonly children: ReactNode
 }) => {
   const dijalog = useRef<HTMLDialogElement>(null)
@@ -42,45 +38,32 @@ export const BocnaPloca = ({
   const naslovId = `${id}-naslov`
   const [otvoreno, postaviOtvoreno] = useState(false)
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = dijalog.current
     if (element === null) return
 
-    const siroki = window.matchMedia(SIROKI_ZASLON)
-
-    const uskladi = () => {
-      if (siroki.matches) {
-        // Модальний лишатися не може: на широкому екрані він — колонка.
-        if (element.matches(':modal')) element.close()
-        element.setAttribute('open', '')
-      } else {
-        element.close()
-        element.removeAttribute('open')
-      }
-      postaviOtvoreno(false)
-    }
-
-    // Клік по тлу модальної панелі влучає в сам `<dialog>`: його вміст
-    // заповнює рамку цілком, тож будь-який клік усередині має іншу ціль.
+    // Клік по тлу влучає в сам `<dialog>`: його вміст заповнює рамку цілком,
+    // тож будь-який клік усередині має іншу ціль.
     const klikPoTlu = (dogadaj: MouseEvent) => {
-      if (dogadaj.target === element && element.matches(':modal')) element.close()
+      if (dogadaj.target === element) element.close()
     }
 
-    uskladi()
-    siroki.addEventListener('change', uskladi)
     element.addEventListener('click', klikPoTlu)
-
     return () => {
-      siroki.removeEventListener('change', uskladi)
       element.removeEventListener('click', klikPoTlu)
     }
   }, [])
+
+  useEffect(() => {
+    if (skrito) dijalog.current?.close()
+  }, [skrito])
 
   return (
     <>
       <button
         type="button"
         className="bocna__otvori"
+        hidden={skrito}
         aria-haspopup="dialog"
         aria-controls={id}
         aria-expanded={otvoreno}
@@ -112,11 +95,6 @@ export const BocnaPloca = ({
         aria-labelledby={naslovId}
         onClose={() => {
           postaviOtvoreno(false)
-          // Закрити колонку на широкому екрані нічим, крім Escape у браузері,
-          // що трактує його й для немодального діалогу. Колонка повертається.
-          if (window.matchMedia(SIROKI_ZASLON).matches) {
-            dijalog.current?.setAttribute('open', '')
-          }
         }}
       >
         <div className="bocna__okvir">
