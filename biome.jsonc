@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.7/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -24,6 +24,13 @@
         // типів з індексною сигнатурою. Виграє строгіший.
         "useLiteralKeys": "off"
       },
+      "style": {
+        // Правило порівнює селектори, не дивлячись на властивості. Тут стани
+        // на кшталт `:focus-visible` стоять поруч зі своїм полем і задають лише
+        // `outline`, а «пізніші слабші» правила — ширину й відступи: перетину
+        // немає, а переставляння блоків заради лінтера розірвало б компоненти.
+        "noDescendingSpecificity": "off"
+      },
       "nursery": {
         "preset": "recommended"
       }
@@ -34,6 +41,13 @@
       "quoteStyle": "single",
       "semicolons": "asNeeded",
       "trailingCommas": "all"
+    }
+  },
+  "yaml": {
+    "formatter": {
+      // pnpm сам переписує pnpm-workspace.yaml з одинарними лапками; інакше
+      // кожен `pnpm update` і кожен `biome format` спорили б між собою.
+      "quoteStyle": "single"
     }
   },
   "assist": {
