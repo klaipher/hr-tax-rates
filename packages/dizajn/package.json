@@ -1,0 +1,13 @@
+{
+  "name": "@hr-tax/dizajn",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Спільна мова дизайну обох калькуляторів: шрифт, кольори, відступи, базові компоненти.",
+  "exports": {
+    "./osnova.css": "./osnova.css"
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "catalog:"
+  }
+}

@@ -4,9 +4,9 @@ import { tekst } from './tekst.ts'
 /**
  * Посилання на текст джерела за межами сайту.
  *
- * Зовнішність позначена двічі: знаком ↗ для ока і словами в назві посилання
- * для зчитувача екрана. Знак прихований від зчитувача, щоб той не читав
- * стрілку як текст.
+ * Зовнішність позначена двічі: стрілкою назовні для ока і словами в назві
+ * посилання для зчитувача екрана. Стрілка — SVG тієї самої товщини лінії, що
+ * й решта значків, а не символ шрифту, і прихована від зчитувача.
  *
  * `naziv` — повна назва цілі (акт зі статтею, видавець із публікацією).
  * Видимий текст посилання коротший, бо назва акта вже стоїть у заголовку
@@ -30,8 +30,17 @@ export const Poveznica = ({
     aria-label={`${naziv} — ${tekst.vanjskaPoveznica}`}
   >
     {children}
-    <span className="izvori-poveznica__znak" aria-hidden="true">
-      ↗
-    </span>
+    <svg
+      className="izvori-poveznica__znak"
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5.5 10.5 10.5 5.5M6.5 5.5h4v4" />
+    </svg>
   </a>
 )

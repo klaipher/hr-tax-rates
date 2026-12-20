@@ -6,6 +6,7 @@ packages:
 # Пакети посилаються на них через `catalog:`.
 catalog:
   '@biomejs/biome': 2.6.11
+  '@fontsource-variable/ibm-plex-sans': 5.3.1
   '@types/node': 26.6.12
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0

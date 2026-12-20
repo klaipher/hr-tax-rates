@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hr-tax/data": "workspace:*",
+    "@hr-tax/dizajn": "workspace:*",
     "@hr-tax/engine": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
