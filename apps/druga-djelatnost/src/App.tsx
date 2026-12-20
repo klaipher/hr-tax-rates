@@ -25,6 +25,16 @@ const PROSJECNA_PLACA_RAZDOBLJE =
     ? PODLOGA.pretpostavke.prosjecnaPlaca.source.period.replace(/\.$/, '')
     : 'невідомий період'
 
+/**
+ * Куди веде посилання на сусідній калькулятор.
+ *
+ * На Pages обидва застосунки — один сайт, і `../` з підкаталогу веде в корінь.
+ * Зібраний одним файлом, він живе поза тим сайтом, і відносний шлях указує
+ * будь-куди; тоді адреса приходить змінною збірки. Доступ через індекс, бо
+ * `noPropertyAccessFromIndexSignature` не пускає крапку до сигнатури.
+ */
+const SUSJEDNI_KALKULATOR: string = import.meta.env['VITE_SUSJEDNI_KALKULATOR'] ?? '../'
+
 export const App = () => {
   const [forma, postaviFormu] = useState<StanjeForme>(POCETNO_STANJE)
 
@@ -112,7 +122,7 @@ export const App = () => {
         </p>
         <p className="razlog">
           Порівняти шість режимів між собою — у сусідньому калькуляторі:{' '}
-          <a href="../">податкові режими Хорватії</a>.
+          <a href={SUSJEDNI_KALKULATOR}>податкові режими Хорватії</a>.
         </p>
       </footer>
     </main>

@@ -6,6 +6,8 @@
   "description": "Вебзастосунок: паушальний обрт поряд із роботою за наймом.",
   "scripts": {
     "build": "vite build",
+    "//build:single": "Один самодостатній HTML для об'єктного сховища (R2, S3): код і стилі всередині, зовнішніх запитів нема. VITE_SUSJEDNI_KALKULATOR задає абсолютну адресу сусіднього калькулятора — відносний шлях поза сайтом Pages нікуди не веде.",
+    "build:single": "JEDAN_FAJL=1 vite build",
     "dev": "vite",
     "preview": "vite preview"
   },
