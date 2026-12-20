@@ -332,7 +332,32 @@ summary {
   border: 0;
 }
 
-/* --- дві колонки: входи зліва, результати справа -------------------------- */
+/* --- сума нагорі ---------------------------------------------------------- */
+
+/*
+  Те, що крутять, дивлячись на відповідь, — над усім і на всю ширину. На
+  широкому екрані поруч із полем стає його супровід (межа розряду в першому
+  калькуляторі, друге поле в другому); на вузькому — під ним.
+*/
+.vrh {
+  display: grid;
+  gap: 1rem 1.5rem;
+  align-items: start;
+  margin-block: 2rem 0;
+}
+
+.vrh > * {
+  min-width: 0;
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .vrh {
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  }
+}
+
+/* --- дві колонки: параметри зліва, результати справа ---------------------- */
 
 .raspored {
   display: grid;
@@ -347,16 +372,80 @@ summary {
   min-content. На вузькому екрані це виштовхувало сторінку за край, і суми
   на картках обрізалися.
 */
-.raspored__unos,
+.raspored > *,
 .raspored__ishod {
   min-width: 0;
 }
 
 @media (min-width: 62rem) {
   .raspored {
-    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+    grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
   }
-  .raspored__unos {
+}
+
+/* --- бокова панель параметрів --------------------------------------------- */
+
+/*
+  Один `<dialog>` на дві ролі (див. `BocnaPloca.tsx`). Браузерні стилі діалогу
+  — рамка, відступ, центрування, власне тло — тут зняті: на широкому екрані
+  це звичайна колонка сторінки.
+*/
+.bocna {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+.bocna__zaglavlje {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.bocna__naslov {
+  margin: 0;
+  font-size: var(--t-podnaslov);
+}
+
+.bocna__zatvori {
+  display: none;
+}
+
+.bocna .forma {
+  margin-block: 0;
+}
+
+/* Перший підзаголовок форми стоїть одразу під назвою панелі, а не через
+   розділовий відступ між групами. */
+.bocna .forma > .forma__podnaslov:first-child {
+  margin-top: 1rem;
+}
+
+.bocna .polje {
+  max-width: none;
+}
+
+/* Кнопка відкриття — лише на вузькому екрані, де панель схована. */
+.bocna__otvori {
+  display: none;
+}
+
+@media (min-width: 62rem) {
+  /*
+    Колонка липне до верху і прокручується сама: сума й картки праворуч
+    довгі, а параметри мають лишатися під рукою, поки їх гортають.
+  */
+  .bocna[open] {
     position: sticky;
     top: 1.5rem;
     max-height: calc(100vh - 3rem);
@@ -366,13 +455,122 @@ summary {
   }
 }
 
-.raspored__unos .unos,
-.raspored__unos .forma {
-  margin-block: 0 1.5rem;
-}
+@media (max-width: 61.99rem) {
+  /*
+    Висувна панель зліва на всю висоту. Тінь тут робоча: панель лежить над
+    сторінкою, і її край має читатися як край аркуша, а не лінія.
+  */
+  .bocna:modal {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(26rem, 92vw);
+    height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--tlo);
+    border-right: 1px solid var(--rub-jaki);
+    box-shadow: 0.5rem 0 1.5rem -0.75rem oklch(0.2 0.03 260 / 40%);
+    transition:
+      translate var(--kretanje) var(--krivulja),
+      overlay var(--kretanje) allow-discrete,
+      display var(--kretanje) allow-discrete;
+  }
 
-.raspored__unos .polje {
-  max-width: none;
+  @starting-style {
+    .bocna:modal {
+      translate: -100% 0;
+    }
+  }
+
+  .bocna::backdrop {
+    background: oklch(0.18 0.03 262 / 45%);
+  }
+
+  .bocna__okvir {
+    min-height: 100%;
+    padding: 0 1.1rem 2rem;
+  }
+
+  /* Заголовок панелі з кнопкою закриття лишається видимим, поки форму
+     гортають. */
+  .bocna__zaglavlje {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-inline: -1.1rem;
+    padding: 0.75rem 1.1rem;
+    background: var(--tlo);
+    border-bottom: 1px solid var(--rub);
+  }
+
+  .bocna__zatvori {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+    padding: 0;
+    color: var(--tekst-prigušen);
+    background: transparent;
+    border: 0;
+    border-radius: var(--r-kontrola);
+    cursor: pointer;
+  }
+
+  .bocna__zatvori:hover {
+    color: var(--tekst);
+    background: var(--tlo-ploca);
+  }
+
+  .bocna__zatvori svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  /*
+    Кнопка параметрів висить у кутку весь час: картки довгі, а повертатися
+    нагору заради одного поля — та сама прокрутка туди й назад, від якої
+    панель і рятує. Колір шапки, бо це частина оболонки, а не вмісту.
+  */
+  .bocna__otvori {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.6rem 1.15rem 0.6rem 0.95rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--ljuska-tekst);
+    background: var(--ljuska);
+    border: 1px solid var(--ljuska-rub);
+    border-radius: 999px;
+    box-shadow: 0 0.5rem 1.25rem -0.5rem oklch(0.18 0.04 262 / 55%);
+    cursor: pointer;
+  }
+
+  .bocna__otvori:focus-visible {
+    outline-color: var(--naglasak);
+    outline-offset: 3px;
+  }
+
+  .bocna__znak {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .bocna__znak circle {
+    fill: var(--ljuska);
+  }
+
+  /* Під кнопкою не має ховатися останній рядок сторінки. */
+  .stranica {
+    padding-bottom: 6rem;
+  }
 }
 
 /* --- переклад поруч із хорватським терміном ------------------------------- */
@@ -677,6 +875,10 @@ summary {
   border-radius: var(--r-kartica);
 }
 
+.vrh .unos {
+  margin: 0;
+}
+
 .unos label {
   display: block;
   font-weight: 600;
@@ -850,6 +1052,7 @@ summary {
 
 .polje input[type="number"],
 .polje input[type="text"],
+.polje input[type="search"],
 .polje input[type="date"],
 .polje select {
   min-height: 2.5rem;
@@ -887,16 +1090,18 @@ summary {
   cursor: pointer;
 }
 
+/* Прапорець вирівняно по першому рядку підпису, а не по базовій лінії:
+   у сітці базова лінія поля — його низ, і воно злітало над текстом. */
 .polje--potvrda label {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.6rem;
-  align-items: baseline;
+  align-items: start;
   cursor: pointer;
 }
 
 .polje--potvrda input {
-  translate: 0 0.15rem;
+  margin-top: 0.22rem;
 }
 
 .polje--potvrda .prijevod {

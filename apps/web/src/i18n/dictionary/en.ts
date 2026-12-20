@@ -198,6 +198,21 @@ export const en: Dictionary = {
       'the law exempts such activity from the floor-area spomenička renta — and from that one only',
   },
 
+  stranice: {
+    navigacija: 'Calculator pages',
+    usporedba: 'Regime comparison',
+    detalji: 'Details',
+    uputa:
+      'PDV, the razred table, the payment calendar, the comparison with the Ukrainian FOP and ' +
+      'the source of every number',
+  },
+
+  parametri: {
+    naslov: 'Parameters',
+    otvori: 'Parameters',
+    zatvori: 'Close parameters',
+  },
+
   kartica: {
     ostaje: 'left over per year, before the actual izdatak (business expenses)',
     mjesecno: (iznos: string) => `≈ ${iznos} a month`,
@@ -222,6 +237,22 @@ export const en: Dictionary = {
       'salary, so it is not deducted from what you keep',
     osobnaStednja: 'personal savings, not a tax',
     nedostupno: 'unavailable',
+
+    ostajeKratko: 'you keep',
+    godisnje: (iznos: string) => `${iznos} a year`,
+    razvijSve: 'Expand all',
+    sklopiSve: 'Collapse all',
+    razloziKratko: {
+      'iznad-praga-pausala': 'primitak above the lump-sum threshold',
+      'nedosljedna-tablica-razreda': 'the razred table is inconsistent',
+      'svedeni-primitak-izvan-tablice': 'annualised primitak beyond the razred table',
+      'koeficijent-djeteta-nije-propisan': 'no coefficient set for this child',
+      'nema-izdataka': 'needs izdatak (expenses)',
+      'nema-jedinice': 'choose a city or municipality',
+      'nema-izdataka-ni-jedinice': 'needs expenses and a city',
+      'nema-pravila': 'rules not connected',
+      'vec-u-radnom-odnosu': 'you already marked employment',
+    },
 
     davanjaRazlozi: {
       'djelatnost-izvan-popisa': (nkd: string) =>

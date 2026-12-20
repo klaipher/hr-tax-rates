@@ -3,11 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Спільна мова дизайну обох калькуляторів: шрифт, кольори, відступи, базові компоненти.",
+  "description": "Спільна мова дизайну обох калькуляторів: шрифт, кольори, відступи, базові компоненти й бокова панель параметрів.",
   "exports": {
-    "./osnova.css": "./osnova.css"
+    "./osnova.css": "./osnova.css",
+    "./BocnaPloca.tsx": "./BocnaPloca.tsx"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
   }
 }

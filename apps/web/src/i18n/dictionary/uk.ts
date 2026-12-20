@@ -225,6 +225,21 @@ export const uk = {
       'закон звільняє таку від spomenička renta за площею — і лише від неї',
   },
 
+  stranice: {
+    navigacija: 'Сторінки калькулятора',
+    usporedba: 'Порівняння режимів',
+    detalji: 'Подробиці',
+    uputa:
+      'ПДВ, таблиця розрядів, календар платежів, порівняння з українським ФОП і джерело ' +
+      'кожного числа',
+  },
+
+  parametri: {
+    naslov: 'Параметри',
+    otvori: 'Параметри',
+    zatvori: 'Закрити параметри',
+  },
+
   kartica: {
     ostaje: 'лишається за рік, до фактичних izdatak (витрат)',
     mjesecno: (iznos: string) => `≈ ${iznos} на місяць`,
@@ -249,6 +264,28 @@ export const uk = {
       '«на руки» вона не віднімається',
     osobnaStednja: 'персональні відкладені кошти',
     nedostupno: 'недоступно',
+
+    /** Складена картка: заголовок кнопки-розгортки. */
+    ostajeKratko: 'лишається',
+    godisnje: (iznos: string) => `${iznos} за рік`,
+    razvijSve: 'Розгорнути всі',
+    sklopiSve: 'Згорнути всі',
+
+    /**
+     * Причина недоступності одним рядком — для складеної картки. Повне речення
+     * з числами й статтею лишається в розгорнутій.
+     */
+    razloziKratko: {
+      'iznad-praga-pausala': 'primitak понад поріг паушалу',
+      'nedosljedna-tablica-razreda': 'таблиця розрядів суперечлива',
+      'svedeni-primitak-izvan-tablice': 'зведений primitak поза таблицею розрядів',
+      'koeficijent-djeteta-nije-propisan': 'коефіцієнт для цієї дитини не прописаний',
+      'nema-izdataka': 'потрібні izdatak (витрати)',
+      'nema-jedinice': 'оберіть місто або общину',
+      'nema-izdataka-ni-jedinice': 'потрібні витрати й місто',
+      'nema-pravila': 'правила не підключені',
+      'vec-u-radnom-odnosu': 'ви вже позначили найм',
+    },
 
     /**
      * Чому обов'язковий платіж не нараховано.

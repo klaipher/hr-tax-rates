@@ -1,4 +1,5 @@
 import { jedinicaBySifra, resolveStope, sProsjecnomPlacomPrethodneGodine } from '@hr-tax/data'
+import { BocnaPloca } from '@hr-tax/dizajn/BocnaPloca.tsx'
 import type { UlazDrugeDjelatnosti } from '@hr-tax/engine'
 import { eur, formatEur, izracunajDrugaDjelatnost } from '@hr-tax/engine'
 import { useMemo, useState } from 'react'
@@ -83,18 +84,28 @@ export const App = () => {
         </div>
       </header>
 
+      {/*
+        Дві суми — нагорі й на всю ширину, як і в сусідньому калькуляторі:
+        це єдині входи, які крутять, дивлячись на відповідь. Решта — у боковій
+        панелі; на телефоні вона висувна, тож під сумами одразу йдуть картки.
+      */}
+      <div className="vrh">
+        <GlavniUnosi stanje={forma} promijeni={promijeni} />
+      </div>
+
       <div className="raspored">
+        <BocnaPloca naslov="Параметри" otvori="Параметри" zatvori="Закрити параметри">
+          <Forma stanje={forma} promijeni={promijeni} />
+        </BocnaPloca>
+
         {/*
-          Стовпець результату стоїть у розмітці першим, а ліворуч його ставить
-          `order` на широкому екрані. Порядок саме такий, а не зворотний, бо на
-          телефоні колонки лягають одна під одну в порядку розмітки: два головні
-          поля, картки, підсумок — і аж потім решта налаштувань, які задають раз.
-          Зворотна розмітка дала б на телефоні спершу довгу форму, а вже під нею
-          те, заради чого людина прийшла.
+          Картки джерел тут не складаються, на відміну від карток режимів у
+          сусідньому калькуляторі. Там шість альтернатив, і порівнюють їх
+          за одним числом — що лишається. Тут джерел двоє одночасно, а
+          питання сторінки — скільки податків іде з якого. Складена картка
+          показала б залишок і сховала саме відповідь.
         */}
         <div className="raspored__ishod">
-          <GlavniUnosi stanje={forma} promijeni={promijeni} />
-
           {ishod.status === 'izracunato' ? (
             <>
               <Rezultat izracun={ishod.izracun} />
@@ -103,10 +114,6 @@ export const App = () => {
           ) : (
             <RazlogNedostupnosti razlog={ishod.razlog} />
           )}
-        </div>
-
-        <div className="raspored__unos">
-          <Forma stanje={forma} promijeni={promijeni} />
         </div>
       </div>
 

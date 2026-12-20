@@ -194,6 +194,21 @@ export const hr: Dictionary = {
     pretezitoProizvodnaPrijevod: 'zakon takvu oslobađa spomeničke rente po površini — i samo nje',
   },
 
+  stranice: {
+    navigacija: 'Stranice kalkulatora',
+    usporedba: 'Usporedba režima',
+    detalji: 'Pojedinosti',
+    uputa:
+      'PDV, tablica razreda, kalendar plaćanja, usporedba s ukrajinskim FOP-om i izvor ' +
+      'svakog broja',
+  },
+
+  parametri: {
+    naslov: 'Parametri',
+    otvori: 'Parametri',
+    zatvori: 'Zatvori parametre',
+  },
+
   kartica: {
     ostaje: 'ostaje godišnje, prije stvarnog izdatka',
     mjesecno: (iznos: string) => `≈ ${iznos} mjesečno`,
@@ -217,6 +232,22 @@ export const hr: Dictionary = {
       'neta ne odbija',
     osobnaStednja: 'osobna ušteđevina, a ne porez',
     nedostupno: 'nedostupno',
+
+    ostajeKratko: 'ostaje',
+    godisnje: (iznos: string) => `${iznos} godišnje`,
+    razvijSve: 'Proširi sve',
+    sklopiSve: 'Sažmi sve',
+    razloziKratko: {
+      'iznad-praga-pausala': 'primitak iznad praga paušala',
+      'nedosljedna-tablica-razreda': 'tablica razreda je nedosljedna',
+      'svedeni-primitak-izvan-tablice': 'svedeni primitak izvan tablice razreda',
+      'koeficijent-djeteta-nije-propisan': 'koeficijent za to dijete nije propisan',
+      'nema-izdataka': 'potrebni su izdaci',
+      'nema-jedinice': 'odaberite grad ili općinu',
+      'nema-izdataka-ni-jedinice': 'potrebni su izdaci i grad',
+      'nema-pravila': 'pravila nisu uključena',
+      'vec-u-radnom-odnosu': 'već ste označili radni odnos',
+    },
 
     davanjaRazlozi: {
       'djelatnost-izvan-popisa': (nkd: string) =>

@@ -7,9 +7,10 @@ import {
   uGranicama,
   ZADANA_PROSJECNA_PLACA,
 } from '@hr-tax/data'
-import type { PodlogaUsporedbe, UnosUsporedbe } from '@hr-tax/engine'
+import { BocnaPloca } from '@hr-tax/dizajn/BocnaPloca.tsx'
+import type { PodlogaUsporedbe, RezimId, UnosUsporedbe } from '@hr-tax/engine'
 import { eur, usporediRezime } from '@hr-tax/engine'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { djelatnostIzForme, Forma, izdaciIzForme, POCETNO_STANJE } from './Forma.tsx'
 import { IzvorStatistike } from './Izvor.tsx'
 import { useI18n } from './i18n/context.tsx'
@@ -23,6 +24,7 @@ import { ProsjecnaPlaca } from './ProsjecnaPlaca.tsx'
 import { PODLOGA } from './podloga.ts'
 import { RezimKartica } from './RezimKartica.tsx'
 import { RidnaKrajina } from './RidnaKrajina.tsx'
+import { HASH_DETALJA, useStranica } from './stranica.ts'
 import { SUSJEDNI_KALKULATOR } from './susjedniKalkulator.ts'
 import { TablicaRazreda } from './TablicaRazreda.tsx'
 
@@ -57,6 +59,31 @@ export const App = () => {
   const [prosjecnaPlacaUnos, setProsjecnaPlacaUnos] = useState(
     ZADANA_PROSJECNA_PLACA.value.toNumber(),
   )
+  /** Які картки розгорнуто. Порожньо на старті: усі складені. */
+  const [razvijeni, setRazvijeni] = useState<ReadonlySet<RezimId>>(() => new Set())
+
+  const stranica = useStranica()
+  const sadrzaj = useRef<HTMLDivElement>(null)
+  const prvaStranica = useRef(true)
+
+  /*
+    Перехід між сторінками міняє лише вміст правого стовпця, тож без цього
+    зчитувач екрана не дізнався б, що щось сталося, а очі лишилися б на
+    середині старої сторінки. Фокус переходить на новий вміст, вигляд — на
+    його початок. Перший показ не рахується: там фокус належить сторінці.
+  */
+  useEffect(() => {
+    if (prvaStranica.current) {
+      prvaStranica.current = false
+      return
+    }
+    const vrh = sadrzaj.current
+    if (!vrh) return
+    vrh.focus({ preventScroll: true })
+    // Гортати лише тоді, коли початок нової сторінки вже над краєм вікна:
+    // клік на вкладку нагорі не мусить смикати екран.
+    if (vrh.getBoundingClientRect().top < 0) vrh.scrollIntoView({ block: 'start' })
+  }, [stranica])
 
   const podloga = useMemo(() => sPretpostavkama(PODLOGA, prosjecnaPlacaUnos), [prosjecnaPlacaUnos])
 
@@ -141,119 +168,182 @@ export const App = () => {
         <LanguageSwitcher />
       </header>
 
+      {/* Дві сторінки одного калькулятора: картки — тут, усе, що їх
+          доповнює, — на сусідній. Сума й параметри спільні для обох. */}
+      <nav className="stranice" aria-label={t.stranice.navigacija}>
+        <a href="#/" aria-current={stranica === 'usporedba' ? 'page' : undefined}>
+          {t.stranice.usporedba}
+        </a>
+        <a href={HASH_DETALJA} aria-current={stranica === 'detalji' ? 'page' : undefined}>
+          {t.stranice.detalji}
+        </a>
+      </nav>
+
       {/*
-        Два стовпці: усі входи зліва, усі результати справа. Раніше форма
-        стояла між картками й графіком, тож щоб змінити витрати, доводилося
-        гортати повз результат, який ти саме й хочеш побачити.
+        Сума — нагорі, над усім: це єдине число, яке крутять, дивлячись на
+        відповідь. Решта входів задається раз і живе в боковій панелі.
       */}
-      <div className="raspored">
-        <div className="raspored__unos">
-          <section className="unos">
-            <label htmlFor="primitak">
-              {t.unos.oznaka}
-              <span className="prijevod">{t.unos.prijevod}</span>
-            </label>
+      <div className="vrh">
+        <section className="unos">
+          <label htmlFor="primitak">
+            {t.unos.oznaka}
+            <span className="prijevod">{t.unos.prijevod}</span>
+          </label>
 
-            {/*
-              Одне число, а не два. Раніше поруч стояли сире значення в полі
-              й відформатована сума — те саме двічі, і незрозуміло, яке з них
-              справжнє. Тепер редагується саме те, що видно.
+          {/*
+            Одне число, а не два. Раніше поруч стояли сире значення в полі
+            й відформатована сума — те саме двічі, і незрозуміло, яке з них
+            справжнє. Тепер редагується саме те, що видно.
 
-              Повзунок лишається під ним: він добрий, щоб побачити форму
-              кривої, але на 200 000 € крок у 100 € робить його непридатним
-              для точного значення.
-            */}
-            <span className="unos__redak">
-              <input
-                id="primitak"
-                className="unos__polje"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={NAJVISI_PRIMITAK}
-                step={KORAK}
-                value={godisnjiPrimitak}
-                onChange={(event) => {
-                  const uneseno = Number(event.target.value)
-                  setGodisnjiPrimitak(
-                    Number.isFinite(uneseno) ? Math.min(Math.max(0, uneseno), NAJVISI_PRIMITAK) : 0,
-                  )
-                }}
-              />
-              <span className="unos__valuta" aria-hidden="true">
-                €
-              </span>
-            </span>
-
+            Повзунок лишається під ним: він добрий, щоб побачити форму
+            кривої, але на 200 000 € крок у 100 € робить його непридатним
+            для точного значення.
+          */}
+          <span className="unos__redak">
             <input
-              className="unos__klizac"
-              type="range"
-              aria-label={t.unos.oznaka}
+              id="primitak"
+              className="unos__polje"
+              type="number"
+              inputMode="numeric"
               min={0}
               max={NAJVISI_PRIMITAK}
               step={KORAK}
               value={godisnjiPrimitak}
               onChange={(event) => {
-                setGodisnjiPrimitak(Number(event.target.value))
+                const uneseno = Number(event.target.value)
+                setGodisnjiPrimitak(
+                  Number.isFinite(uneseno) ? Math.min(Math.max(0, uneseno), NAJVISI_PRIMITAK) : 0,
+                )
               }}
             />
-            <p className="unos__skala">
-              <span>{format.eur(eur(0))}</span>
-              <span>{format.eur(eur(NAJVISI_PRIMITAK))}</span>
-            </p>
-          </section>
+            <span className="unos__valuta" aria-hidden="true">
+              €
+            </span>
+          </span>
 
-          {/* Обрив стоїть під самим полем: рішення «брати ще один контракт»
-              ухвалюють тут, а не на картці режиму. */}
-          <Obriv godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
+          <input
+            className="unos__klizac"
+            type="range"
+            aria-label={t.unos.oznaka}
+            min={0}
+            max={NAJVISI_PRIMITAK}
+            step={KORAK}
+            value={godisnjiPrimitak}
+            onChange={(event) => {
+              setGodisnjiPrimitak(Number(event.target.value))
+            }}
+          />
+          <p className="unos__skala">
+            <span>{format.eur(eur(0))}</span>
+            <span>{format.eur(eur(NAJVISI_PRIMITAK))}</span>
+          </p>
+        </section>
 
+        {/* Обрив стоїть поруч із самим полем: рішення «брати ще один
+            контракт» ухвалюють тут, а не на картці режиму. */}
+        <Obriv godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
+      </div>
+
+      {/*
+        Два стовпці: параметри зліва, результати справа. На вузькому екрані
+        параметри ховаються у висувну панель за кнопкою — інакше між сумою
+        й картками стояла б довга форма, яку заповнюють один раз.
+      */}
+      <div className="raspored">
+        <BocnaPloca
+          naslov={t.parametri.naslov}
+          otvori={t.parametri.otvori}
+          zatvori={t.parametri.zatvori}
+        >
           {/* Правила одні — чинні на 2027 рік; змінна тут лише статистика,
               до якої їх застосовують (ADR-0001). */}
           <ProsjecnaPlaca vrijednost={prosjecnaPlacaUnos} onPromjena={setProsjecnaPlacaUnos} />
 
           <Forma stanje={forma} onPromjena={setForma} />
-        </div>
+        </BocnaPloca>
 
-        <div className="raspored__ishod">
-          <section className="rezimi">
-            {usporedba.rezimi.map((rezim) => (
-              <RezimKartica key={rezim.id} rezim={rezim} />
-            ))}
-          </section>
+        <div className="raspored__ishod" id="sadrzaj" ref={sadrzaj} tabIndex={-1}>
+          {stranica === 'usporedba' ? (
+            <>
+              <div className="rezimi__alati">
+                <button
+                  type="button"
+                  className="gumb gumb--tihi"
+                  onClick={() => {
+                    setRazvijeni(
+                      razvijeni.size === usporedba.rezimi.length
+                        ? new Set()
+                        : new Set(usporedba.rezimi.map((rezim) => rezim.id)),
+                    )
+                  }}
+                >
+                  {razvijeni.size === usporedba.rezimi.length
+                    ? t.kartica.sklopiSve
+                    : t.kartica.razvijSve}
+                </button>
+              </div>
 
-          <Pdv
-            godisnjiPrimitak={eur(godisnjiPrimitak)}
-            tipKlijenta={forma.tipKlijenta}
-            inozemneUsluge={forma.inozemneUsluge}
-          />
+              <section className="rezimi">
+                {usporedba.rezimi.map((rezim) => (
+                  <RezimKartica
+                    key={rezim.id}
+                    rezim={rezim}
+                    razvijeno={razvijeni.has(rezim.id)}
+                    onPromjena={(razvijeno) => {
+                      const iduci = new Set(razvijeni)
+                      if (razvijeno) iduci.add(rezim.id)
+                      else iduci.delete(rezim.id)
+                      setRazvijeni(iduci)
+                    }}
+                  />
+                ))}
+              </section>
+
+              {/* Що лишилося на іншій сторінці — назване, а не сховане:
+                  інакше календар і ПДВ просто зникли б для того, хто не
+                  помітив навігації нагорі. */}
+              <p className="uputa">
+                <a href={HASH_DETALJA}>{t.stranice.detalji}</a>
+                <span>{t.stranice.uputa}</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <Pdv
+                godisnjiPrimitak={eur(godisnjiPrimitak)}
+                tipKlijenta={forma.tipKlijenta}
+                inozemneUsluge={forma.inozemneUsluge}
+              />
+
+              <TablicaRazreda godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
+
+              <Kalendar rezimi={usporedba.rezimi} godina={usporedba.godina} />
+
+              <RidnaKrajina godisnjiPrimitak={eur(godisnjiPrimitak)} />
+
+              <Izvori podloga={PODLOGA} />
+
+              <footer className="pretpostavke">
+                <h2>{t.pretpostavke.naslov}</h2>
+                {/* Рік — мітка, а не величина: групувати його розряди не можна, тож
+                    він і не проходить через форматувальник чисел. */}
+                <p>{t.pretpostavke.godina(String(usporedba.godina))}</p>
+                <p className="pretpostavke__velicina">
+                  <span className="pojam">{PROSJECNA_PLACA}</span>
+                  <Prijevod pojam={PROSJECNA_PLACA} />
+                  <strong>{format.eur(eur(prosjecnaPlaca.value))}</strong>
+                </p>
+                {/* Пояснення тут не повторюється: воно стоїть біля самого поля
+                    в боковій панелі, а внизу лишається зведення — рік правил і
+                    величина, до якої вони застосовані. */}
+                <p>
+                  <IzvorStatistike izvor={prosjecnaPlaca.source} />
+                </p>
+              </footer>
+            </>
+          )}
         </div>
       </div>
-
-      <TablicaRazreda godisnjiPrimitak={godisnjiPrimitak} podloga={podloga} />
-
-      <Kalendar rezimi={usporedba.rezimi} godina={usporedba.godina} />
-
-      <RidnaKrajina godisnjiPrimitak={eur(godisnjiPrimitak)} />
-
-      <Izvori podloga={PODLOGA} />
-
-      <footer className="pretpostavke">
-        <h2>{t.pretpostavke.naslov}</h2>
-        {/* Рік — мітка, а не величина: групувати його розряди не можна, тож
-            він і не проходить через форматувальник чисел. */}
-        <p>{t.pretpostavke.godina(String(usporedba.godina))}</p>
-        <p className="pretpostavke__velicina">
-          <span className="pojam">{PROSJECNA_PLACA}</span>
-          <Prijevod pojam={PROSJECNA_PLACA} />
-          <strong>{format.eur(eur(prosjecnaPlaca.value))}</strong>
-        </p>
-        {/* Пояснення тут не повторюється: воно стоїть біля самого поля вгорі,
-            а внизу лишається зведення — рік правил і величина, до якої вони
-            застосовані. */}
-        <p>
-          <IzvorStatistike izvor={prosjecnaPlaca.source} />
-        </p>
-      </footer>
     </main>
   )
 }

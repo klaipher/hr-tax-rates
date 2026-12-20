@@ -1,5 +1,6 @@
 import type { Doprinos, Izracun, ObveznoDavanje, Porez, Rezim } from '@hr-tax/engine'
 import { subtract } from '@hr-tax/engine'
+import { useId } from 'react'
 import { NapomenaDavanja, NapomenaIzracuna, RazlogNeprimjeneDavanja } from './Davanje.tsx'
 import { Izvor } from './Izvor.tsx'
 import { useI18n } from './i18n/context.tsx'
@@ -118,15 +119,10 @@ const Izracunato = ({ izracun }: { readonly izracun: Izracun }) => {
 
   return (
     <>
-      <p className="glavno">
-        <output className="glavno__iznos">{format.eur(izracun.netoZaOsobu)}</output>
-        <span className="glavno__oznaka">{t.kartica.ostaje}</span>
-        {/* Рік лишається головним — за нього рахують податок. Але планують
-            місяцями, і без цього рядка кожен ділив би на дванадцять сам. */}
-        <span className="glavno__mjesecno">
-          {t.kartica.mjesecno(format.eur(izracun.mjesecniNeto))}
-        </span>
-      </p>
+      {/* Самі суми — річна й місячна — стоять у заголовку картки, видимому й
+          у складеному стані. Тут лишається те, що їх уточнює: це до
+          фактичних витрат, а не «на руки» за будь-яких умов. */}
+      <p className="kartica__objasnjenje">{t.kartica.ostaje}</p>
 
       {/* Скільки забирає держава — одним числом і поруч із тим, скільки
           лишається. Досі ця сума існувала лише в голові того, хто складав
@@ -272,27 +268,77 @@ const NEMOGUCE_U_OVOM_OBLIKU: ReadonlySet<string> = new Set([
 /**
  * Картка режиму. Чистий показ результату рушія: жодного числа тут не
  * рахується — інакше правило жило б у двох місцях і розійшлося б.
+ *
+ * Складена за замовчуванням: шість повних розбивок одна під одною не
+ * порівнюються — порівнюється те, скільки лишається. Тому в заголовку завжди
+ * видно назву, річну суму й місячну, а недоступний режим — коротку причину.
+ * Розбивка відкривається кнопкою в заголовку: `aria-expanded` каже
+ * зчитувачеві екрана стан, `aria-controls` — що саме розгортається.
+ *
+ * Стан розгортки тримає батько: «розгорнути всі» мусить бачити кожну картку.
  */
-export const RezimKartica = ({ rezim }: { readonly rezim: Rezim }) => {
-  const { t } = useI18n()
+export const RezimKartica = ({
+  rezim,
+  razvijeno,
+  onPromjena,
+}: {
+  readonly rezim: Rezim
+  readonly razvijeno: boolean
+  readonly onPromjena: (razvijeno: boolean) => void
+}) => {
+  const { t, format } = useI18n()
+  const tijeloId = useId()
+  const { ishod } = rezim
 
   return (
     <article
-      className={rezim.ishod.status === 'nedostupno' ? 'kartica kartica--nedostupna' : 'kartica'}
+      className={ishod.status === 'nedostupno' ? 'kartica kartica--nedostupna' : 'kartica'}
+      data-razvijeno={razvijeno}
     >
-      <header className="kartica__zaglavlje">
-        <h2>{rezim.naziv.hr}</h2>
-        <Prijevod pojam={rezim.naziv.hr} />
-      </header>
+      <h2 className="kartica__naslov">
+        <button
+          type="button"
+          className="kartica__prekidac"
+          aria-expanded={razvijeno}
+          aria-controls={tijeloId}
+          onClick={() => {
+            onPromjena(!razvijeno)
+          }}
+        >
+          <span className="kartica__ime">
+            <span className="kartica__naziv">{rezim.naziv.hr}</span>
+            <Prijevod pojam={rezim.naziv.hr} />
+          </span>
 
-      {rezim.ishod.status === 'nedostupno' ? (
-        <>
-          <p className="oznaka-nedostupno">{t.kartica.nedostupno}</p>
-          <RazlogNedostupnosti razlog={rezim.ishod.razlog} />
-        </>
-      ) : (
-        <Izracunato izracun={rezim.ishod.izracun} />
-      )}
+          {ishod.status === 'nedostupno' ? (
+            <span className="kartica__sazetak">
+              <span className="oznaka-nedostupno">{t.kartica.nedostupno}</span>
+              <span className="kartica__razlog">{t.kartica.razloziKratko[ishod.razlog.kod]}</span>
+            </span>
+          ) : (
+            <span className="kartica__sazetak">
+              <span className="kartica__oznaka">{t.kartica.ostajeKratko}</span>
+              <span className="kartica__godisnje">
+                {t.kartica.godisnje(format.eur(ishod.izracun.netoZaOsobu))}
+              </span>
+              {/* Рік лишається головним — за нього рахують податок. Але
+                  планують місяцями, і без цього рядка кожен ділив би на
+                  дванадцять сам. */}
+              <span className="kartica__mjesecno">
+                {t.kartica.mjesecno(format.eur(ishod.izracun.mjesecniNeto))}
+              </span>
+            </span>
+          )}
+        </button>
+      </h2>
+
+      <div id={tijeloId} className="kartica__tijelo" hidden={!razvijeno}>
+        {ishod.status === 'nedostupno' ? (
+          <RazlogNedostupnosti razlog={ishod.razlog} />
+        ) : (
+          <Izracunato izracun={ishod.izracun} />
+        )}
+      </div>
     </article>
   )
 }
