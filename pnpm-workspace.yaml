@@ -5,18 +5,18 @@ packages:
 # Єдине місце, де живуть версії залежностей на весь монорепо.
 # Пакети посилаються на них через `catalog:`.
 catalog:
-  '@biomejs/biome': 2.6.11
-  '@fontsource-variable/ibm-plex-sans': 5.3.1
+  '@biomejs/biome': 2.6.12
+  '@fontsource-variable/ibm-plex-sans': 6.0.0
   '@types/node': 26.6.12
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
-  '@vitejs/plugin-react': 6.3.1
+  '@vitejs/plugin-react': 6.4.0
   decimal.js: 10.6.0
-  fast-xml-parser: 5.12.1
+  fast-xml-parser: 5.12.2
   fflate: 0.8.4
-  knip: 6.57.0
+  knip: 6.58.0
   react: 19.3.1
   react-dom: 19.3.1
   typescript: 7.1.2
-  vite: 8.4.4
+  vite: 8.4.6
   vitest: 5.1.2
